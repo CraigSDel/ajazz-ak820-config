@@ -4,6 +4,7 @@ import GIFEncoder from "gif-encoder-2";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -12,6 +13,7 @@ import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { IMAGE_PRESETS } from "../../image/presets";
 import { ImagePanel } from "../ImagePanel";
+import { finishOperation } from "./finish-operation";
 
 function renderPanel(controller: MockDeviceController) {
   return render(
@@ -19,6 +21,13 @@ function renderPanel(controller: MockDeviceController) {
       <ImagePanel />
     </DeviceSessionProvider>,
   );
+}
+
+/** Decoding an image needs real time, so call this once the image is ready. */
+async function upload(view: ReturnType<typeof renderPanel>): Promise<void> {
+  vi.useFakeTimers();
+  fireEvent.click(view.getByRole("button", { name: "Upload image to keyboard" }));
+  await finishOperation();
 }
 
 describe("ImagePanel", () => {
@@ -118,8 +127,8 @@ describe("ImagePanel", () => {
 
     fireEvent.click(view.getByRole("button", { name: preset.name }));
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("1 image ready"));
-    fireEvent.click(view.getByRole("button", { name: "Upload image to keyboard" }));
-    await waitFor(() => expect(view.getByRole("status").textContent).toBe("Uploaded"));
+    await upload(view);
+    expect(view.getByRole("status").textContent).toBe("Uploaded");
 
     expect(ctrl.sent.filter(({ kind }) => kind === "output")).toHaveLength(9);
     expect(ctrl.sent.filter(({ kind }) => kind === "feature")).toHaveLength(3);
@@ -136,8 +145,8 @@ describe("ImagePanel", () => {
     });
     fireEvent.change(input);
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("24 frames"));
-    fireEvent.click(view.getByRole("button", { name: "Upload image to keyboard" }));
-    await waitFor(() => expect(view.getByRole("status").textContent).toBe("Uploaded"));
+    await upload(view);
+    expect(view.getByRole("status").textContent).toBe("Uploaded");
 
     // 256-byte header + 24 × 32768 px bytes → 193 chunks of 4096.
     expect(ctrl.sent.filter(({ kind }) => kind === "output")).toHaveLength(193);
@@ -171,9 +180,11 @@ function mockPresetFetch(fileName: string) {
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#3366cc";
     ctx.fillRect(0, 0, 128, 128);
-    return new Response(new Uint8Array(canvas.toBuffer("image/png")), {
-      headers: { "content-type": "image/png" },
-    });
+    const png = new Uint8Array(canvas.toBuffer("image/png"));
+    const response = new Response(png);
+    // On Node 22, Response makes Node's own Blob, which jsdom's File cannot read.
+    response.blob = async () => new Blob([png], { type: "image/png" });
+    return response;
   });
   return preset;
 }

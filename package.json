@@ -20,14 +20,14 @@
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^24.12.3",
     "@types/w3c-web-hid": "^1.0.7",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^4.1.12",
     "canvas": "^3.2.3",
     "gif-encoder-2": "^1.0.5",
     "gifuct-js": "^2.1.2",
-    "jsdom": "^27.0.1",
+    "jsdom": "^27.4.0",
     "typescript": "~6.0.2",
     "vite": "^8.0.12",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "preact": "^11.2.0"
