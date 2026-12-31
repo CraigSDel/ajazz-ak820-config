@@ -10,33 +10,25 @@ share this protocol.
 
 ## Preset transaction
 
-Every preset uses four 64-byte feature reports on the control interface:
+Every preset uses five 64-byte feature reports on the control interface:
 
 1. START (`0x04 0x18`)
 2. MODE_PREAMBLE (`0x04 0x13`)
-3. MODE_DATA (the first byte is the requested mode)
-4. FINISH (`0x04 0xf0`)
+3. MODE_DATA (the first byte is the requested mode, ending `AA 55`)
+4. COMMIT (`0x04 0x02`)
+5. FINISH (`0x04 0xf0`)
 
-Send the complete four-report transaction twice with a short settling delay.
-Physical testing showed that the firmware sometimes acknowledged the first
-transaction without committing it; manually clicking Apply twice made the
-effect work. The automatic repeat makes that workaround deterministic.
+This is **reference evidence, awaiting our hardware check**; the sources are in
+[protocol notes](../protocol-notes.md#rgb-lighting-mode). Read a best-effort
+feature acknowledgement after the four command packets, never after MODE_DATA.
 
-Perform a best-effort feature acknowledgement after START, MODE_PREAMBLE, and
-FINISH. MODE_DATA needs a firmware-specific policy: the capture-derived hidapi
-implementations acknowledge every mode packet, but WebHID hardware sweeps show
-that doing so globally can prevent other effects from committing. A full wired
-sweep found that modes 7, 9, 11, and 13 retained the previous effect without the
-read; mode 4 was already acknowledged because its numeric ID matched the control
-report ID. The WebHID path therefore acknowledges MODE_DATA only for modes 4, 7,
-9, 11, and 13.
+Send the complete five-report transaction twice with a short settling delay.
+With the earlier transaction, which had no COMMIT, the firmware sometimes
+acknowledged the first send without committing it. The repeat stays until the
+[manual test](../manual-test.md) passes.
 
-The corrected transaction was physically swept on 2026-07-27. Effects 1–19 all
-worked. Modes 7, 9, 11, and 13, which had retained the previous effect without
-their MODE_DATA read, passed with the scoped handshake. Modes 4, 8, and 13 were
-also explicitly reapplied during the run and continued to work; mode 13 passed
-after two reapplications. Off was reapplied once but was not assigned a visual
-result, so it remains unverified rather than failed.
+The 2026-07-27 wired sweep (effects 1–19 passed, Off not graded) was of the
+earlier transaction, so it does not verify this one.
 
 Preset brightness and speed are levels 1–5. The frontend selection `Off` is
 transmitted with its raw report ID 0 and both levels 0. Effects 1–19 are also
@@ -61,15 +53,14 @@ separate:
   capabilities are replaceable presentation metadata.
 - `configForEffect` clears settings the selected effect has no control for
   (palette, direction), so a hidden choice never reaches the preview or the
-  packet. Unused values fall back to palette off and direction 0, the values
-  used in the 2026-07-27 hardware sweep.
+  packet. Unused values fall back to palette off and direction 0.
 - A renamed or corrected animation must never change its `protocolId`.
 
 The AK820 Pro manual confirms 20 cyclic lighting effects and controls for
 colour, direction, brightness, and speed. The current OEM web-driver table
 maps effects 1–19 to the same raw IDs and capabilities as the captured
 implementations. Physical observations on USB `0x0c45:0x8009` remain
-authoritative where sources disagree, notably direction encoding.
+authoritative where sources disagree.
 
 | Protocol selection | Provisional frontend interpretation |
 |---|---|
@@ -90,6 +81,73 @@ provisionally fixed-palette. Direction controls appear only where presentation
 metadata indicates support. Incorrect physical observations should update this
 table and `src/lighting/effects.ts`, never the numeric protocol constants.
 
+## How the keyboard draws effects
+
+The app sends only an effect number and its settings; the keyboard draws the
+animation. `src/lighting/effect-preview.ts` models that drawing for the preview.
+
+**Evidence: stock firmware 1.13, not the physical keyboard.** The public
+`0x0c45:0x8009` image in
+[fpb/ajazz-ak820-pro](https://github.com/fpb/ajazz-ak820-pro) is not encrypted.
+Its effect code was run in a small emulator in December 2026 and the LED values
+were recorded. `src/lighting/__tests__/fixtures/effect-frames.json` keeps some of
+those frames, and the model is tested against them. Versions 1.14, 1.16 and 1.20
+also exist and were not examined. Neither the firmware nor the emulator is in
+this repository.
+
+Common to all effects:
+
+- The LEDs form a grid of 6 rows. Effects follow this grid, not the key widths.
+- Brightness levels 0–5 are 0, 48, 96, 168, 200 and 255 out of 255. Level 0 is
+  dark.
+- An effect advances in steps. Speed levels 0–5 multiply its step length by 2.55,
+  1.85, 1.5, 1, 0.75 and 0.4, so 0 is a usable slowest speed and 5 is the fastest.
+- A light left behind by a moving point fades out in 382 ms at any speed.
+- Directions 0 and 3 act alike (right, down), as do 1 and 2 (left, up).
+
+Step lengths below are for speed 3 and **assume a 48 MHz clock**. If the clock
+differs, every time is wrong by the same factor.
+
+| ID | Effect | Step (ms) | One colour | Multicolour, where the drawing differs |
+|---|---|---|---|---|
+| 1 | Static | – | All keys lit | Fixed rainbow, blue in the centre to red at the edges |
+| 2 | Single Key On | 20 | The pressed key lights, then fades | |
+| 3 | Single Key Off | 20 | The pressed key goes dark, then returns | |
+| 4 | Glittering | 37.5 | Keys fade up and down at random | |
+| 5 | Falling | 87.5 | Points drop one row per step with a fading trail | |
+| 6 | Colourful | 12.5 | – | Moving colour stripes, alternate rows offset, always bright |
+| 7 | Breath | 30 | The board fades to fully dark and back in 128 steps | A new colour each breath |
+| 8 | Spectrum Cycle | 25 | – | The whole board is one changing colour |
+| 9 | Outward | 12.5 | Rings leave the centre | Moving rainbow, no dark parts, 10 ms |
+| 10 | Scrolling | 12.5 | A wave moves by row | Moving rainbow, no dark parts |
+| 11 | Rolling | 10 | A wave moves by column | Moving rainbow, no dark parts |
+| 12 | Rotating | 10 | A wave turns around the centre | Moving rainbow, no dark parts |
+| 13 | Explode | 18.5 | Light spreads left and right along the pressed row only | |
+| 14 | Launch | 50 | Two full-height bars move apart from the pressed column | |
+| 15 | Ripples | 30 | A diamond spreads from the pressed key | |
+| 16 | Flowing | 25 | One light runs along each row in turn | |
+| 17 | Pulsating | 50 | Rings start in turn from the bottom and top edges, 7 steps apart | |
+| 18 | Tilt | 75 | Repeating diagonal streaks | |
+| 19 | Shuttle | 43.5 | Alternate rows run in opposite directions | Moving rainbows, no dark parts, 10 ms |
+
+Direction details:
+
+- Rotating (one colour), Flowing and Tilt reset the direction the first time
+  they are selected and obey it when the same settings arrive again. The app
+  sends every preset twice, so its direction choice takes effect.
+- Multicolour Rotating and multicolour Outward ignore direction.
+- One-colour Outward (direction 1 moves inwards) and Shuttle obey direction,
+  although the app offers no control for either and sends 0.
+
+Known limits of the preview:
+
+- Glittering and mixed colours are random on the keyboard, so only their
+  character matches. The preview uses 16 of the firmware's mixed colours.
+- Tilt to the left can be about one step out on some rows, and multicolour
+  Rotating can differ slightly in colour.
+- Whether Single Key On and Off wait for the key's release was not established.
+  The preview starts the fade at the press.
+
 ## Experimental per-key RGB
 
 Per-key RGB uses the AK820 Pro's normal 64-byte feature interface. OEM-driver
@@ -103,8 +161,8 @@ until equivalent AK820 Pro captures establish those transactions. The firmware
 resumes its stored preset after a single table. The app uses a deadline-based
 100 ms start-to-start refresh, leaving margin below the OEM driver's observed
 approximately 130 ms retransmission cadence without adding transfer time to the
-refresh period. Streaming stops when the user leaves the Per-key panel or
-presses Stop.
+refresh period. Streaming stops when the user leaves the Per-key panel,
+presses Stop, or the keyboard disconnects; a reconnect does not restart it.
 
 ## Sleep
 
@@ -118,12 +176,10 @@ The Lighting workspace contains normal effect and per-key controls. Hardware
 validation lives in the separate Testing workspace, which is hidden unless
 `VITE_SHOW_HARDWARE_TESTING=true`.
 
-The virtual keyboard gives every effect a distinct CSS animation
-(`animationId`). These are approximations, not calibrated against the physical
-`0x8009` keyboard, and the UI labels them as such. Their cycle lengths
-(`EFFECT_SPEED_SECONDS`, 2.4 s at speed 1 to 0.8 s at speed 5) and the
-assumption that higher levels are faster are guesses; they never alter
-protocol IDs or packets. The Testing
+The virtual keyboard draws each effect from the model described in
+[How the keyboard draws effects](#how-the-keyboard-draws-effects). The UI still
+labels it approximate. `animationId` only selects the small icon in the effect
+picker. The Testing
 workspace stores manual observations locally, applies the next untested effect automatically,
 can reapply the selected effect, and exports a text report. Reapplication counts
 are persisted per effect and included in the report. Changing the preset
@@ -133,8 +189,6 @@ implementations are not mixed.
 ## Lessons retained
 
 - A successful HID acknowledgement does not prove visible lighting.
-- Use the hardware-verified, mode-scoped MODE_DATA acknowledgement set in
-  WebHID; neither acknowledging every mode nor acknowledging none is reliable.
 - Keep preset and experimental custom-RGB transports separate.
 - Do not expose level 6 for presets; the hardware feature packet supports 0–5.
 - Keep protocol identity neutral; human names and previews are firmware-specific
@@ -146,13 +200,9 @@ implementations are not mixed.
 Open protocol questions found in code review (none can be settled without the
 keyboard):
 
-- The manual advertises **six** brightness and speed levels, and the packet
-  accepts 0–5, but the UI offers 1–5. Check whether speed 0 is a usable
-  slowest (or fastest) speed and whether brightness 0 differs from Off.
-- Confirm the direction of speed levels (is 5 fastest?) before calibrating
-  preview timing.
-- Record the exact RGB of the firmware's `Fn+→` colours, especially orange and
-  purple, and update the swatches in `LightingPanel`.
+- The manual advertises **six** brightness and speed levels, but the UI offers
+  1–5. Firmware 1.13 has a slower speed 0 and a dark brightness 0. Confirm both
+  before offering them.
 - Time sync reads a feature acknowledgement after TIME and SAVE only, while
   both references read after every SET. It works on hardware, but confirm the
   clock still sets reliably when the keyboard is busy.
@@ -161,14 +211,12 @@ keyboard):
 - Uploads of up to 255 frames (about 8 MB) are allowed by the header; confirm
   the AK820 Pro's flash accepts the largest upload.
 
-- Record a visual result for Off; effects 1–19 passed the corrected transaction
-  sweep on 2026-07-27.
-- Record detailed motion and palette observations where the approximate preview
-  still needs confirmation.
-- Record fixed-camera video at speed levels 1, 3, and 5, every available direction,
-  single and multicolor palettes, and several key presses for reactive modes. Use
-  those recordings to set profile timing and motion before marking one calibrated.
-- Confirm Up/Down direction and mode 19's visible behavior.
+- Run the [manual test plan](../manual-test.md) sections 1 and 3–5 on the
+  five-report transaction: connection with reload and replug, the canaries, all
+  20 effects including Off, and all four directions.
+- Compare the preview with the keyboard and time Breath, as in section 5 of the
+  manual test plan. This settles the 48 MHz assumption and whether the
+  keyboard's firmware draws like 1.13.
 - Confirm persistence across reconnect and power cycle.
 - Confirm sleep timing and wake behavior.
 - Validate per-key mapping and restore on `0x8009`, including ANSI/ISO differences.

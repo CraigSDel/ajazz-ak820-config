@@ -8,9 +8,10 @@ Chromium browser. Do not test through Bluetooth or the 2.4 GHz receiver.
 1. Connect the keyboard from the Device workspace.
 2. Confirm the UI reports **Keyboard connected**.
 3. Click **Sync now** and check the TFT clock.
+4. Reload the page, then unplug and replug the cable.
 
-Pass: connection succeeds and the clock updates without a disconnect or transfer
-error.
+Pass: connection succeeds, the clock updates without a disconnect or transfer
+error, and the app reconnects by itself after the reload and the replug.
 
 ## 2. TFT images
 
@@ -57,13 +58,19 @@ full sweep would add noise rather than isolate the transport problem.
 Pass: every protocol effect ID has a physical result and enough detail to correct
 its presentation metadata. An accepted command alone is not a pass.
 
-## 5. Direction
+## 5. Direction and preview
 
 1. Apply Scrolling with Up, then Down.
-2. Apply Rolling with Left, then Right.
+2. Apply Rolling, then Rotating in one colour, each with Left, then Right.
+3. Apply Breath at speed 3 and time ten fades, from dark to dark.
+4. Apply Falling, Spectrum Cycle, Flowing, Explode, Launch and Shuttle in turn at
+   speed 3. Compare each with the preview. For Explode and Launch, press the same
+   key on the keyboard and on the preview.
 
-Pass: movement matches each label. Record reversed Up/Down values before
-changing the mapping because references disagree.
+Pass: movement matches each label, ten fades take about 38 seconds, and each
+effect has the shape, direction and pace of its preview. Record any that does not
+before changing the mapping or the preview. If ten fades take another time, all
+preview times are wrong by the same factor.
 
 ## 6. Sleep
 
@@ -96,6 +103,33 @@ the panel restores the firmware's previous lighting mode.
 
 Pass: operations never overlap, the active operation clears after failure, and
 reconnection works.
+
+## 9. Layout
+
+With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
+1440 px wide, and at 200% zoom.
+
+1. Confirm the header shows the tabs and the connection text, with the tabs on
+   a second row at 620 px and below.
+2. Scroll Lighting in both modes and confirm Apply stays visible while the
+   controls scroll.
+3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
+   effect controls otherwise. Confirm the Device cards sit side by side only
+   above 1024 px.
+4. Tab through every control, and open the effect list near the bottom of the
+   screen.
+5. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
+   forwards and backwards through every control again. To make Apply fail,
+   connect the keyboard and unplug it while the transfer runs, or use a browser
+   stub; skip this step if you cannot.
+
+Pass: the page never scrolls sideways, nothing sticky covers a focused control,
+and the effect list appears above the Apply bar.
+
+With the keyboard connected, apply one effect, a sleep timeout, a per-key
+layout (then Stop), one image and a clock sync.
+
+Pass: each result appears next to its button.
 
 ## Known boundary
 

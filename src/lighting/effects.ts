@@ -1,7 +1,6 @@
 import {
   type LightingConfig,
   LightingDirection,
-  type LightingLevel,
   LightingMode,
   type LightingMode as ProtocolEffectId,
 } from "../protocol/lighting";
@@ -34,7 +33,7 @@ export type LightingEffect = {
   /** Human-facing, replaceable interpretation of the physical animation. */
   displayName: string;
   description: string;
-  /** CSS animation used by the on-screen preview (approximate, not calibrated). */
+  /** Picks the icon in the effect list. */
   animationId: EffectAnimationId;
   supportsColor: boolean;
   supportsPalette: boolean;
@@ -45,25 +44,17 @@ export type LightingEffect = {
 
 const NONE = [] as const;
 const HORIZONTAL = [
-  [LightingDirection.Left, "Left"],
   [LightingDirection.Right, "Right"],
+  [LightingDirection.Left, "Left"],
 ] as const;
 const VERTICAL = [
   [LightingDirection.Up, "Up"],
   [LightingDirection.Down, "Down"],
 ] as const;
-/** Preview cycle duration, in seconds, for firmware speed levels 1 through 5. */
-export const EFFECT_SPEED_SECONDS = [2.4, 2, 1.6, 1.2, 0.8] as const;
-
-/** Preview cycle duration for a speed level. Level 0 (Off) uses the middle speed. */
-export function previewCycleSeconds(speed: LightingLevel = 3): number {
-  return EFFECT_SPEED_SECONDS[speed - 1] ?? EFFECT_SPEED_SECONDS[2];
-}
-
 /**
  * Raw IDs, names, and control capabilities match the current OEM lighting
- * table and the AK820 Pro capture-backed implementations. Animation profiles
- * remain provisional until compared with recordings of the physical keyboard.
+ * table and the AK820 Pro capture-backed implementations. Descriptions say what
+ * firmware 1.13 draws (docs/learnings/lighting.md).
  */
 export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
@@ -75,7 +66,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Static,
     name: "Static",
-    description: "A constant whole-keyboard color.",
+    description: "Every key stays lit.",
     animation: "steady",
     color: true,
     palette: true,
@@ -83,7 +74,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.SingleKeyOn,
     name: "Single Key On",
-    description: "Pressed keys light individually.",
+    description: "Only the pressed key lights, then fades.",
     animation: "reactive-on",
     color: true,
     palette: true,
@@ -92,7 +83,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.SingleKeyOff,
     name: "Single Key Off",
-    description: "Pressed keys turn off individually.",
+    description: "Only the pressed key goes dark, then returns.",
     animation: "reactive-off",
     color: true,
     palette: true,
@@ -101,7 +92,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Glittering,
     name: "Glittering",
-    description: "Random keys glitter across the board.",
+    description: "Each key slowly brightens and dims on its own.",
     animation: "twinkle",
     color: true,
     palette: true,
@@ -109,7 +100,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Falling,
     name: "Falling",
-    description: "Points of light fall down the keyboard.",
+    description: "Points of light fall down the rows with fading tails.",
     animation: "snow",
     color: true,
     palette: true,
@@ -117,7 +108,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Colourful,
     name: "Colourful",
-    description: "A fixed multicolor floral pattern.",
+    description: "Colour stripes move across, offset on every other row.",
     animation: "bloom",
   }),
   effect({
@@ -131,13 +122,13 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.SpectrumCycle,
     name: "Spectrum Cycle",
-    description: "The keyboard cycles through the color spectrum.",
+    description: "The whole keyboard changes colour together.",
     animation: "spectrum",
   }),
   effect({
     mode: LightingMode.Outward,
     name: "Outward",
-    description: "Color spreads outward from the center.",
+    description: "Rings travel out from the centre.",
     animation: "fountain",
     color: true,
     palette: true,
@@ -145,7 +136,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Scrolling,
     name: "Scrolling",
-    description: "Bands travel vertically across the keyboard.",
+    description: "A wave travels up or down the rows.",
     animation: "cross-wave",
     color: true,
     palette: true,
@@ -163,7 +154,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Rotating,
     name: "Rotating",
-    description: "A band rotates around the keyboard.",
+    description: "A wave turns around the centre.",
     animation: "rotating-wave",
     color: true,
     palette: true,
@@ -172,7 +163,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Explode,
     name: "Explode",
-    description: "Pressed keys trigger an immediate burst.",
+    description: "Light spreads both ways along the pressed row.",
     animation: "burst",
     color: true,
     palette: true,
@@ -181,7 +172,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Launch,
     name: "Launch",
-    description: "Pressed keys launch light in two directions.",
+    description: "Two full-height bars leave the pressed key.",
     animation: "dual-trail",
     color: true,
     palette: true,
@@ -190,7 +181,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Ripples,
     name: "Ripples",
-    description: "Pressed keys emit an expanding ripple.",
+    description: "Rings spread from the pressed key.",
     animation: "ripple",
     color: true,
     palette: true,
@@ -199,7 +190,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Flowing,
     name: "Flowing",
-    description: "A continuous horizontal stream crosses the board.",
+    description: "One light runs along each row in turn.",
     animation: "flow",
     color: true,
     palette: true,
@@ -208,7 +199,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Pulsating,
     name: "Pulsating",
-    description: "Overlapping waves rise and fall across the keys.",
+    description: "Rings rise from the bottom and fall from the top.",
     animation: "layered-wave",
     color: true,
     palette: true,
@@ -216,7 +207,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Tilt,
     name: "Tilt",
-    description: "Diagonal streaks move across the keyboard.",
+    description: "Diagonal streaks move sideways.",
     animation: "diagonal-rain",
     color: true,
     palette: true,
@@ -225,7 +216,7 @@ export const LIGHTING_EFFECTS: readonly LightingEffect[] = [
   effect({
     mode: LightingMode.Shuttle,
     name: "Shuttle",
-    description: "A light band travels back and forth.",
+    description: "Alternate rows run in opposite directions.",
     animation: "shuttle",
     color: true,
     palette: true,
@@ -280,6 +271,6 @@ export function configForEffect(config: LightingConfig): LightingConfig {
     rainbow: effect.supportsPalette && config.rainbow,
     direction: directions.includes(config.direction)
       ? config.direction
-      : (directions[0] ?? LightingDirection.Left),
+      : (directions[0] ?? LightingDirection.Right),
   };
 }

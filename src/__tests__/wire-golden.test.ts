@@ -30,6 +30,8 @@ function recorder(log: string[]): DeviceController {
   return {
     isConnected: () => true,
     connect: async () => {},
+    reconnect: async () => true,
+    onAvailable: () => () => {},
     disconnect: async () => {},
     onDisconnect: () => () => {},
     clearPendingDataInputReports: () => log.push("clear-acks"),

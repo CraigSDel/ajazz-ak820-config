@@ -26,8 +26,6 @@ has changed what goes over USB.
 - Every packet byte offset was checked against [protocol-notes.md](protocol-notes.md).
 - Protocol builders now produce full 64-byte packets, so code indexes match the offsets in the
   docs. Shared helpers live in [src/protocol/packet.ts](../src/protocol/packet.ts).
-- The acknowledgement read after lighting mode 4's data packet is now explicit. It used to
-  happen only because the packet's first byte, `0x04`, matches the command prefix.
 - Settings an effect doesn't use (palette, direction) reset when you switch effects, so they no
   longer leak into another effect's preview or packet (`configForEffect` in
   [src/lighting/effects.ts](../src/lighting/effects.ts)).
@@ -46,8 +44,7 @@ has changed what goes over USB.
 ### Readability pass
 
 - `LightingMode.Effect1`…`Effect19` are renamed to the OEM driver's labels (`Static`, `Breath`,
-  `Tilt`, …). Handshake modes are listed by name in
-  [src/operations.ts](../src/operations.ts).
+  `Tilt`, …).
 - The effect table uses named fields instead of positional booleans.
 - Lighting packet offsets are named (`ModeDataOffset` in
   [src/protocol/lighting.ts](../src/protocol/lighting.ts)).
@@ -96,13 +93,16 @@ Before restarting this work:
 
 These are listed in detail in [learnings/lighting.md](learnings/lighting.md):
 
-- Preview animation timing is uncalibrated, so the UI labels the previews as approximate.
+- The previews follow stock firmware 1.13 but have not been compared with the keyboard, so the UI
+  labels them as approximate.
 - The manual lists six brightness and speed levels, but the UI offers five, with no level 0.
-- Up/Down direction encoding: the two reference implementations disagree.
+- The lighting transaction and direction codes now follow other AK820 Pro projects and have no
+  hardware result yet.
 - Time sync reads acknowledgements after two packets; the references read after every packet.
 - Live per-key RGB sends SAVE ten times a second, as the OEM driver does. Possible flash wear is
   unconfirmed.
-- Every lighting change is sent twice, because the first send sometimes doesn't commit.
+- Every lighting change is still sent twice. Drop the repeat once the effect sweep passes with
+  single sends.
 
 ### Planned but not started
 

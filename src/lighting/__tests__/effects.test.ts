@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { LightingDirection, LightingMode } from "../../protocol/lighting";
-import { configForEffect, EFFECT_SPEED_SECONDS, effectForMode, LIGHTING_EFFECTS } from "../effects";
+import { configForEffect, effectForMode, LIGHTING_EFFECTS } from "../effects";
 
 describe("AK820 lighting effect metadata", () => {
   test("covers off plus every protocol effect ID exactly once", () => {
@@ -22,13 +22,12 @@ describe("AK820 lighting effect metadata", () => {
     });
   });
 
-  test("gives every effect a distinct preview animation", () => {
+  test("gives every effect its own animation ID", () => {
     const ids = LIGHTING_EFFECTS.map(({ animationId }) => animationId);
     expect(new Set(ids).size).toBe(LIGHTING_EFFECTS.length);
-    expect(EFFECT_SPEED_SECONDS).toHaveLength(5);
   });
 
-  test("previews the Outward effect with the fountain animation", () => {
+  test("shows the Outward effect with the fountain icon", () => {
     expect(effectForMode(LightingMode.Outward).animationId).toBe("fountain");
   });
 
@@ -73,7 +72,7 @@ describe("configForEffect", () => {
     // Spectrum Cycle has a fixed palette and no direction control.
     expect(configForEffect({ ...base, mode: LightingMode.SpectrumCycle })).toMatchObject({
       rainbow: false,
-      direction: LightingDirection.Left,
+      direction: LightingDirection.Right,
     });
   });
 

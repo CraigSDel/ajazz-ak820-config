@@ -39,23 +39,27 @@ interrupt OUT reports.
 
 ## Handshake rule
 
-WebHID hardware testing established an operation-specific handshake rule:
+Handshake reads are specific to each operation:
 
-- Lighting START, MODE_PREAMBLE, and FINISH: read.
+- Lighting START, MODE_PREAMBLE, COMMIT, and FINISH: read.
 - Lighting MODE_DATA: do not read.
 - Sleep START and SLEEP_PREAMBLE: read allowed.
 - Unnumbered sleep data: no read.
 - Image chunks: wait for the data-interface ACK input report instead.
 
-WebHID requests unnumbered report `0` for each allowed handshake. A MODE_DATA
-read caused modes to go dark or retain the prior effect, so the working hidapi
-read sequence must not be copied mechanically into WebHID.
+WebHID requests unnumbered report `0` for each allowed handshake. The lighting
+rule is reference evidence awaiting our hardware check
+([protocol notes](../protocol-notes.md#rgb-lighting-mode)). An extra read can
+leave the keyboard dark, so hidapi read sequences must not be copied
+mechanically into WebHID.
 
 ## Timing
 
 The current implementation uses:
 
 - 50 ms between control feature reports.
+- Lighting: 50 ms before and after each command's read, and 75 ms between
+  MODE_DATA and COMMIT.
 - 300 ms ACK timeout for each image chunk.
 - 100 ms after image SAVE before reporting success.
 

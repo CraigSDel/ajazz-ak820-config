@@ -58,14 +58,15 @@ describe("time sync", () => {
 });
 
 describe("lighting", () => {
-  test("wraps MODE_DATA in START, MODE and FINISH with the enable flag at offset 8", () => {
-    const [start, mode, , finish] = buildLightingPackets(CONFIG);
+  test("wraps MODE_DATA in START, MODE, COMMIT and FINISH, flagging all but COMMIT", () => {
+    const [start, mode, , commit, finish] = buildLightingPackets(CONFIG);
+    expectPacket(commit, { 0: 0x04, 1: 0x02 });
     expectPacket(start, { 0: 0x04, 1: 0x18, 8: 0x01 });
     expectPacket(mode, { 0: 0x04, 1: 0x13, 8: 0x01 });
     expectPacket(finish, { 0: 0x04, 1: 0xf0, 8: 0x01 });
   });
 
-  test("encodes mode, colour, palette, levels, direction and the AA55 delimiter", () => {
+  test("encodes mode, colour, palette, levels, direction and the AA 55 delimiter", () => {
     expectPacket(buildLightingDataPacket(CONFIG), {
       0: 0x0b,
       1: 0x12,
@@ -74,15 +75,30 @@ describe("lighting", () => {
       8: 1,
       9: 5,
       10: 3,
-      11: 3,
-      14: 0x55,
-      15: 0xaa,
+      11: 0,
+      14: 0xaa,
+      15: 0x55,
     });
   });
 
   test("sends Off with its raw ID and both levels zero", () => {
     const packet = buildLightingDataPacket({ ...CONFIG, mode: LightingMode.Off });
     expect([packet[0], packet[9], packet[10]]).toEqual([0, 0, 0]);
+  });
+
+  test.each(Object.values(LightingMode))("ends MODE_DATA for mode %i with AA 55", (mode) => {
+    const packet = buildLightingDataPacket({ ...CONFIG, mode });
+    expect([packet[14], packet[15]]).toEqual([0xaa, 0x55]);
+  });
+
+  test.each([
+    ["Right", 0],
+    ["Left", 1],
+    ["Up", 2],
+    ["Down", 3],
+  ] as const)("sends direction %s as %i", (name, byte) => {
+    const direction = LightingDirection[name];
+    expect(buildLightingDataPacket({ ...CONFIG, direction })[11]).toBe(byte);
   });
 
   test.each([

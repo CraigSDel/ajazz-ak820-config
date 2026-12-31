@@ -8,7 +8,7 @@ type Observations = Record<number, Observation>;
 
 // The version changes when the hardware transaction changes so old results do
 // not get mixed with tests of a corrected implementation.
-const STORAGE_KEY = "ak820-pro-effect-validation-v8";
+const STORAGE_KEY = "ak820-pro-effect-validation-v9";
 const MAX_NOTE_LENGTH = 500;
 const RESULT_LABELS: Record<Result, string> = {
   untested: "Untested",
@@ -235,7 +235,7 @@ export function buildEffectReport(
     "",
     `Generated: ${generatedAt}`,
     "Connection: wired USB",
-    "Transaction: AK820 Pro START, MODE_PREAMBLE, MODE_DATA, FINISH feature reports ×2; mode-scoped MODE_DATA handshake",
+    "Transaction: AK820 Pro START, MODE_PREAMBLE, MODE_DATA, COMMIT, FINISH feature reports ×2",
     "",
   ];
   for (const effect of LIGHTING_EFFECTS) {

@@ -20,6 +20,14 @@ function hasUsagePage(device: HIDDevice, usagePage: number): boolean {
   return device.collections.some((collection) => collection.usagePage === usagePage);
 }
 
+function isAk820Pro(device: HIDDevice): boolean {
+  return device.vendorId === AJAZZ_VENDOR_ID && AK820_PRO_PRODUCT_IDS.includes(device.productId);
+}
+
+function isWebHidSupported(): boolean {
+  return typeof navigator !== "undefined" && "hid" in navigator;
+}
+
 function identityKey(device: HIDDevice): string {
   return [device.vendorId, device.productId, device.productName].join(":");
 }
@@ -28,9 +36,7 @@ function identityKey(device: HIDDevice): string {
 function findDevicePairs(devices: readonly HIDDevice[]): DevicePair[] {
   const groups = new Map<string, HIDDevice[]>();
   for (const device of devices) {
-    if (device.vendorId !== AJAZZ_VENDOR_ID || !AK820_PRO_PRODUCT_IDS.includes(device.productId)) {
-      continue;
-    }
+    if (!isAk820Pro(device)) continue;
     const key = identityKey(device);
     groups.set(key, [...(groups.get(key) ?? []), device]);
   }
@@ -57,6 +63,7 @@ const UNNUMBERED_REPORT = 0;
 export class WebHIDDeviceController implements DeviceController {
   private controlDevice: HIDDevice | null = null;
   private dataDevice: HIDDevice | null = null;
+  private opening: Promise<void> | null = null;
   private disconnectHandlers = new Set<() => void>();
   private boundDisconnectListener: ((event: HIDConnectionEvent) => void) | null = null;
 
@@ -73,37 +80,56 @@ export class WebHIDDeviceController implements DeviceController {
   }
 
   async connect(): Promise<void> {
-    if (typeof navigator === "undefined" || !("hid" in navigator)) {
-      throw new DeviceFailure({ kind: "unsupported-browser" });
-    }
-
-    if (this.isConnected()) return;
+    if (!isWebHidSupported()) throw new DeviceFailure({ kind: "unsupported-browser" });
+    if (await this.reconnect()) return;
 
     const filters = AK820_PRO_PRODUCT_IDS.map((productId) => ({
       vendorId: AJAZZ_VENDOR_ID,
       productId,
     }));
+    const selected = await navigator.hid.requestDevice({ filters });
+    if (selected.length === 0) throw new DeviceFailure({ kind: "no-device-selected" });
+    const pairs = findDevicePairs(selected);
+    if (pairs.length !== 1) throw new DeviceFailure({ kind: "interfaces-missing" });
+    await this.openPair(pairs[0]);
+  }
 
-    const grantedPairs = findDevicePairs(await navigator.hid.getDevices());
-    let pair = grantedPairs.length === 1 ? grantedPairs[0] : undefined;
-    if (!pair) {
-      const selected = await navigator.hid.requestDevice({ filters });
-      const selectedPairs = findDevicePairs(selected);
-      pair = selectedPairs.length === 1 ? selectedPairs[0] : undefined;
-    }
-    if (!pair) {
-      throw new DeviceFailure({ kind: "no-device-selected" });
-    }
+  async reconnect(): Promise<boolean> {
+    if (!isWebHidSupported()) return false;
+    if (this.isConnected()) return true;
+    const pairs = findDevicePairs(await navigator.hid.getDevices());
+    if (pairs.length !== 1) return false;
+    await this.openPair(pairs[0]);
+    return true;
+  }
 
-    const { control, data } = pair;
+  onAvailable(handler: () => void): () => void {
+    if (!isWebHidSupported()) return () => {};
+    const listener = (event: HIDConnectionEvent) => {
+      if (isAk820Pro(event.device)) handler();
+    };
+    navigator.hid.addEventListener("connect", listener);
+    return () => navigator.hid.removeEventListener("connect", listener);
+  }
 
+  /** A click and an automatic attempt can overlap; only one may open the pair. */
+  private openPair(pair: DevicePair): Promise<void> {
+    if (this.isConnected()) return Promise.resolve();
+    this.opening ??= this.openHandles(pair).finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async openHandles({ control, data }: DevicePair): Promise<void> {
     try {
       if (!control.opened) await control.open();
       if (!data.opened) await data.open();
     } catch (cause) {
+      // The open failure is what gets reported; a failed cleanup adds nothing.
       if (control.opened) await control.close().catch(() => undefined);
       if (data.opened) await data.close().catch(() => undefined);
-      throw new DeviceFailure({ kind: "transfer-failed", command: 0, cause });
+      throw new DeviceFailure({ kind: "open-failed", cause });
     }
 
     this.controlDevice = control;
@@ -133,13 +159,15 @@ export class WebHIDDeviceController implements DeviceController {
   }
 
   async disconnect(): Promise<void> {
-    // Always tear down local state, even if the browser fails to close a handle.
-    try {
-      if (this.controlDevice?.opened) await this.controlDevice.close();
-      if (this.dataDevice?.opened) await this.dataDevice.close();
-    } finally {
-      this.handleDisconnect();
-    }
+    // Close both and tear down local state, even if the browser fails to close a handle.
+    const results = await Promise.allSettled(
+      [this.controlDevice, this.dataDevice].map(async (device) => {
+        if (device?.opened) await device.close();
+      }),
+    );
+    this.handleDisconnect();
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) throw failure.reason;
   }
 
   private handleDisconnect(): void {

@@ -88,6 +88,19 @@ describe("CustomLightingEditor", () => {
     expect(getByRole("button", { name: "Stop live RGB" })).toBeTruthy();
   });
 
+  test("reports the result beside the Apply button", async () => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+
+    const status = view.getByRole("status");
+    expect(status.textContent).toContain("Live custom RGB active");
+    expect(
+      status.parentElement?.contains(view.getByRole("button", { name: "Stop live RGB" })),
+    ).toBe(true);
+  });
+
   test("keeps streaming while live RGB is active", async () => {
     vi.useFakeTimers();
     const { controller, getByRole } = await renderEditor();
@@ -100,6 +113,33 @@ describe("CustomLightingEditor", () => {
     fireEvent.click(getByRole("button", { name: "Stop live RGB" }));
     await act(async () => vi.advanceTimersByTimeAsync(260));
     expect(controller.sent).toHaveLength(20);
+  });
+
+  test.each([
+    "between refreshes",
+    "during a refresh",
+  ])("stays stopped after a drop %s and a replug", async (timing) => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    const { controller } = view;
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+    if (timing === "during a refresh") {
+      vi.spyOn(controller, "sendFeatureReport").mockImplementationOnce(
+        () => new Promise<void>(() => {}),
+      );
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(100));
+    const sentBeforeDrop = controller.sent.length;
+
+    await act(async () => controller.disconnect());
+    await act(async () => controller.plugIn());
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+
+    expect(controller.isConnected()).toBe(true);
+    expect(controller.sent).toHaveLength(sentBeforeDrop);
+    expect(view.getByRole("button", { name: "Apply custom RGB" })).toBeTruthy();
+    expect(view.getByRole("status").textContent).toBe("Keyboard was disconnected.");
   });
 
   test("keeps the stop control enabled during an in-flight refresh", async () => {

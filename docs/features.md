@@ -5,14 +5,14 @@ Chromium browser. It remains local-only and communicates through WebHID.
 
 ## Implemented
 
-- Device connection, disconnect recovery, and shared operation locking.
+- Device connection, automatic reconnect of a known keyboard, and shared
+  operation locking.
 - TFT time synchronization.
 - Static PNG, JPEG, and WebP upload with aspect-fit resizing.
 - Animated GIF/WebP and ordered multi-image upload.
 - Twenty preset lighting modes with color, palette, brightness, speed, and
   mode-aware direction controls.
-- AK820 Pro-specific four-report preset transaction, repeated for reliable
-  firmware commit, with raw OEM mode IDs and byte-level tests.
+- AK820 Pro-specific five-report preset transaction, sent twice, with raw OEM mode IDs and byte-level tests.
 - Lighting sleep timeout.
 - Approximate interactive keyboard preview.
 - Experimental write-only live per-key RGB editor with paint, fill, clear,
@@ -24,9 +24,9 @@ Chromium browser. It remains local-only and communicates through WebHID.
 
 ## Hardware validation still required
 
-- Record Off. Effects 1–19 passed the corrected feature-report transaction on
-  the wired target on 2026-07-27.
-- Confirm Up/Down direction, persistence, sleep timing, and wake behavior.
+- Run all 20 effects and all four directions. The five-report transaction has no
+  hardware result yet; the 2026-07-27 sweep was of the earlier one.
+- Confirm persistence, sleep timing, and wake behavior.
 - Verify static and animated TFT persistence on the target keyboard.
 - Verify the captured per-key RGB mapping on the ANSI layout.
 - Confirm custom RGB persistence and safe write frequency.

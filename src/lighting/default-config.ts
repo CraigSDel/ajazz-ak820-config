@@ -7,5 +7,5 @@ export const DEFAULT_LIGHTING_CONFIG: LightingConfig = {
   rainbow: false,
   brightness: 5,
   speed: 3,
-  direction: LightingDirection.Left,
+  direction: LightingDirection.Right,
 };

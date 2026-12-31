@@ -13,7 +13,7 @@ Current baseline:
 - `npm run lint`: Biome checks for `src/`
 
 Tests lock packet bytes, ordering, acknowledgement rules, operation locking,
-error handling, and UI behavior. Preset tests specifically require four feature
+error handling, and UI behavior. Preset tests specifically require five feature
 reports and prove that the optional command interface is not used.
 
 Coverage includes application TypeScript and TSX, including the WebHID hardware
@@ -31,8 +31,8 @@ from the wired `0x0c45:0x8009` AK820 Pro take precedence over generic metadata.
 
 ### 2026-07-27 preset sweep
 
-The corrected raw-mode transaction with mode-scoped MODE_DATA handshakes passed
-effects 1–19. The four effects that previously retained the prior state—Breath
+The earlier four-report transaction (no COMMIT, mode-scoped MODE_DATA
+handshakes) passed effects 1–19. The four effects that previously retained the prior state—Breath
 (7), Outward (9), Rolling (11), and Explode (13)—all worked after adding their
 scoped handshake. Reapplication was also recorded for modes 4, 8, and 13
 without regression. Off was reapplied once but left ungraded, so the sweep is
@@ -41,8 +41,8 @@ without regression. Off was reapplied once but left ungraded, so the sweep is
 Before release:
 
 - Pass the four preset canaries three times.
-- Record Off and repeat any preset affected by later transport changes. Effects
-  1–19 have a passing baseline for the current transaction.
+- Run all 20 effects on the five-report transaction, which has no hardware
+  result yet.
 - Confirm direction, persistence, sleep, time sync, and TFT uploads.
 - Run per-key tests in wired mode, starting with one key and a manually
   restorable built-in effect.

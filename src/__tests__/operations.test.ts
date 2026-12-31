@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { MockDeviceController } from "../device/mock-controller";
 import { setLighting, setLightingSleepTime, syncTime, uploadImage } from "../operations";
 import { RGB565_FRAME_BYTES } from "../protocol/constants";
@@ -18,6 +18,10 @@ const LIGHTING_CONFIG = {
 const commands = (ctrl: MockDeviceController) =>
   ctrl.sent.map(({ bytes }) => (bytes[0] === 0x04 ? bytes[1] : bytes[0]));
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("syncTime", () => {
   test("sends START, TIME, TIME_DATA, SAVE and reads after TIME and SAVE", async () => {
     const ctrl = new MockDeviceController();
@@ -36,46 +40,72 @@ describe("syncTime", () => {
 });
 
 describe("setLighting", () => {
-  test("sends the complete START, MODE, MODE_DATA, FINISH transaction twice", async () => {
+  const PASS = [0x18, 0x13, 0x01, 0x02, 0xf0];
+
+  test("sends the complete START, MODE, MODE_DATA, COMMIT, FINISH transaction twice", async () => {
     const ctrl = new MockDeviceController();
     await ctrl.connect();
 
     await setLighting(ctrl, LIGHTING_CONFIG);
 
-    expect(commands(ctrl)).toEqual([0x18, 0x13, 0x01, 0xf0, 0x18, 0x13, 0x01, 0xf0]);
-    // Reads after the three command packets only; Static's MODE_DATA commits without one.
-    expect(ctrl.featureReads).toBe(6);
+    expect(commands(ctrl)).toEqual([...PASS, ...PASS]);
+    expect(ctrl.sent.slice(0, 5).map(({ bytes }) => bytes[8])).toEqual([1, 1, 0, 0, 1]);
   });
 
-  test.each([
-    LightingMode.Glittering,
-    LightingMode.Breath,
-    LightingMode.Outward,
-    LightingMode.Rolling,
-    LightingMode.Explode,
-  ])("acknowledges MODE_DATA for hardware-verified mode %i", async (mode) => {
+  test.each(
+    Object.values(LightingMode),
+  )("reads after the four command packets only for mode %i", async (mode) => {
+    vi.useFakeTimers();
     const ctrl = new MockDeviceController();
     await ctrl.connect();
-    await setLighting(ctrl, { ...LIGHTING_CONFIG, mode });
+    const done = setLighting(ctrl, { ...LIGHTING_CONFIG, mode });
+    await vi.runAllTimersAsync();
+    await done;
     expect(ctrl.featureReads).toBe(8);
   });
 
-  test("does not acknowledge MODE_DATA for modes that commit without it", async () => {
+  test("waits before each read and longer between MODE_DATA and COMMIT", async () => {
+    vi.useFakeTimers();
     const ctrl = new MockDeviceController();
     await ctrl.connect();
-    await setLighting(ctrl, { ...LIGHTING_CONFIG, mode: LightingMode.Rotating });
-    expect(ctrl.featureReads).toBe(6);
+    const events: { kind: "send" | "read"; at: number }[] = [];
+    const send = ctrl.sendFeatureReport.bind(ctrl);
+    ctrl.sendFeatureReport = (packet) => {
+      events.push({ kind: "send", at: Date.now() });
+      return send(packet);
+    };
+    ctrl.receiveFeatureReport = async () => {
+      events.push({ kind: "read", at: Date.now() });
+      return null;
+    };
+
+    const done = setLighting(ctrl, LIGHTING_CONFIG);
+    await vi.runAllTimersAsync();
+    await done;
+
+    const reads = events.flatMap((event, index) =>
+      event.kind === "read" ? [event.at - events[index - 1].at] : [],
+    );
+    expect(reads).toHaveLength(8);
+    expect(Math.min(...reads)).toBeGreaterThanOrEqual(50);
+    const sends = events.filter(({ kind }) => kind === "send");
+    for (const modeData of [2, 7]) {
+      expect(sends[modeData + 1].at - sends[modeData].at).toBeGreaterThanOrEqual(75);
+    }
   });
 
-  test("stops the transaction and exposes a transfer failure", async () => {
-    const ctrl = new MockDeviceController({ failSendAt: 3 });
+  test.each([
+    ["MODE_DATA", 3],
+    ["COMMIT", 4],
+  ])("stops the transaction and exposes a failure to send %s", async (_name, failSendAt) => {
+    const ctrl = new MockDeviceController({ failSendAt });
     await ctrl.connect();
 
     await expect(setLighting(ctrl, LIGHTING_CONFIG)).rejects.toMatchObject({
       name: "DeviceFailure",
-      error: { kind: "transfer-failed", command: LightingMode.Static },
+      error: { kind: "transfer-failed" },
     });
-    expect(ctrl.sent).toHaveLength(2);
+    expect(ctrl.sent).toHaveLength(failSendAt - 1);
   });
 });
 

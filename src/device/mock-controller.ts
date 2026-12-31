@@ -5,7 +5,9 @@ export class MockDeviceController implements DeviceController {
   public sent: SentPacket[] = [];
   public featureReads = 0;
   private connected = false;
+  private granted: boolean;
   private disconnectHandlers = new Set<() => void>();
+  private availableHandlers = new Set<() => void>();
   private sendCount = 0;
   private readonly options: {
     failSendAt?: number;
@@ -16,9 +18,12 @@ export class MockDeviceController implements DeviceController {
     options: {
       failSendAt?: number;
       dataAckResponds?: boolean;
+      /** The browser already has permission for the keyboard. */
+      granted?: boolean;
     } = {},
   ) {
     this.options = options;
+    this.granted = options.granted ?? false;
   }
 
   isConnected(): boolean {
@@ -26,7 +31,25 @@ export class MockDeviceController implements DeviceController {
   }
 
   async connect(): Promise<void> {
+    this.granted = true;
     this.connected = true;
+  }
+
+  async reconnect(): Promise<boolean> {
+    if (this.granted) this.connected = true;
+    return this.connected;
+  }
+
+  onAvailable(handler: () => void): () => void {
+    this.availableHandlers.add(handler);
+    return () => {
+      this.availableHandlers.delete(handler);
+    };
+  }
+
+  /** Simulate an interface of the keyboard appearing. */
+  plugIn(): void {
+    for (const handler of this.availableHandlers) handler();
   }
 
   async disconnect(): Promise<void> {

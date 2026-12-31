@@ -169,4 +169,52 @@ describe("DeviceSessionProvider", () => {
     // Effect cleanups run after paint, so wait for the listener to be removed.
     await waitFor(() => expect(unload()).toBe(false));
   });
+
+  test("reconnects after a drop without resuming the interrupted operation", async () => {
+    const controller = new MockDeviceController({ granted: true });
+    let finish: () => void = () => {};
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <SessionProbe firstWork={() => new Promise<void>((resolve) => (finish = resolve))} />
+      </DeviceSessionProvider>,
+    );
+    const state = () => view.getByTestId("connection-state").textContent;
+    await waitFor(() => expect(state()).toBe("true"));
+
+    fireEvent.click(view.getByRole("button", { name: "first" }));
+    await controller.disconnect();
+    await waitFor(() => expect(state()).toBe("false"));
+    controller.plugIn();
+    await waitFor(() => expect(state()).toBe("true"));
+    finish();
+
+    await waitFor(() => expect(document.body.dataset.firstError).toMatch(/disconnected/i));
+    delete document.body.dataset.firstError;
+  });
+
+  test("does not reconnect after the user disconnects, until they connect", async () => {
+    const controller = new MockDeviceController({ granted: true });
+    const captured: { session?: ReturnType<typeof useDeviceSession> } = {};
+    function Capture() {
+      captured.session = useDeviceSession();
+      return <p>{`${captured.session.connected}`}</p>;
+    }
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <Capture />
+      </DeviceSessionProvider>,
+    );
+    await view.findByText("true");
+
+    await captured.session?.disconnect();
+    controller.plugIn();
+    await view.findByText("false");
+    expect(controller.isConnected()).toBe(false);
+
+    await captured.session?.connect();
+    await view.findByText("true");
+    await controller.disconnect();
+    controller.plugIn();
+    await waitFor(() => expect(controller.isConnected()).toBe(true));
+  });
 });

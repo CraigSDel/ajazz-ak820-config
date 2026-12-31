@@ -13,55 +13,183 @@
   --radius-pane: 18px;
 }
 
+.app {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0 auto;
+  padding: 0 0 3rem;
+}
+
+/* Header and tabs ------------------------------------------------------------ */
 .app-header {
-  display: block;
-  padding-inline: 0;
+  position: sticky;
+  z-index: 60;
+  top: 0;
+  width: 100%;
+  padding-block: 0.35rem;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  background: rgb(0 0 0 / 78%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+.app-header-inner {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, auto) 1fr auto;
+  align-items: center;
+  gap: 0 clamp(0.75rem, 2vw, var(--layout-gap));
+}
+
+.brand-lockup {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #198cff, #0064d6);
+  box-shadow: inset 0 1px rgb(255 255 255 / 32%);
+}
+
+.brand-mark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 620;
+  line-height: 1.08;
+  letter-spacing: -0.016em;
+}
+
+.connection-pill {
+  --health-dot: #7d8790;
+
+  display: inline-flex;
+  min-height: 1.9rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 9%);
+  color: var(--stage-secondary);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.connection-pill.health-connected {
+  --health-dot: #57d38c;
+
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.workspace-nav {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.9rem, 2vw, 1.75rem);
+}
+
+.workspace-nav button {
+  position: relative;
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  padding: 0.15rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--stage-secondary);
+}
+
+.workspace-nav button::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.35rem;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  content: "";
+}
+
+.workspace-nav button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--stage-text);
+  transform: none;
+}
+
+.workspace-nav button.is-active {
+  background: transparent;
+  color: var(--stage-text);
+}
+
+.workspace-nav button.is-active::after {
+  background: var(--stage-tint);
+}
+
+.workspace-nav-icon {
+  display: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.workspace-nav button.is-active .workspace-nav-icon {
+  stroke: var(--tint);
+}
+
+.workspace-nav strong {
+  font-size: 0.77rem;
+  font-weight: 520;
+}
+
+/* Keep a focused control clear of the sticky header and apply bars. */
+html {
+  scroll-padding-top: 4rem;
+}
+
+/* Taller than the bar at its tallest: hint, button and a failure message. */
+html:has(.lighting-apply-bar, .custom-apply-actions) {
+  scroll-padding-bottom: 12rem;
+}
+
+.workspace {
+  width: 100%;
+  min-width: 0;
 }
 
 .app-header-inner,
-.workspace-heading,
 .workspace-content,
 .risk-notice {
   width: min(calc(100% - (2 * var(--page-gutter))), var(--layout-max));
   margin-inline: auto;
 }
 
-.app-header-inner {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--layout-gap);
-}
-
-.workspace-heading {
-  max-width: none;
-  margin-block: 0;
-  padding: 2rem 0 1.25rem;
-  text-align: left;
-}
-
-.workspace-heading > .workspace-kicker {
-  display: none;
-}
-
-.workspace-heading h2 {
-  font-size: clamp(1.9rem, 1.75rem + 0.45vw, 2.125rem);
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-}
-
-.workspace-heading > p:last-child {
-  max-width: 42rem;
-  margin: 0.4rem 0 0;
-  font-size: 0.9375rem;
-  font-weight: 450;
-  line-height: 1.45;
-  letter-spacing: -0.005em;
-}
-
 .workspace-content {
-  padding-inline: 0;
+  min-width: 0;
+  padding-top: 1rem;
 }
 
 .lighting-panel,
@@ -70,25 +198,25 @@
   padding: 0;
 }
 
+/* Lighting ------------------------------------------------------------------- */
 .lighting-workbench {
-  --inspector-width: 22rem;
-
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--inspector-width);
   grid-template-areas:
     "toolbar toolbar"
     "preview inspector"
-    "caption inspector";
-  grid-template-rows: auto auto 1fr;
+    "caption inspector"
+    "sleep inspector";
+  grid-template-rows: auto auto auto 1fr;
   gap: 0.75rem var(--layout-gap);
-  min-height: 0;
-  padding-right: 0;
   align-items: start;
 }
 
-.lighting-workbench .lighting-page-toolbar {
-  grid-area: toolbar;
+.lighting-page-toolbar {
   display: flex;
+  grid-area: toolbar;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--layout-gap);
@@ -96,17 +224,19 @@
   border-bottom: 1px solid var(--stage-line);
 }
 
-.lighting-workbench .lighting-page-toolbar > div {
-  display: block;
+.lighting-page-toolbar > div {
   min-width: 0;
 }
 
-.lighting-workbench .lighting-page-copy {
+.lighting-page-copy {
   max-width: 40rem;
   margin: 0;
+  color: var(--label-secondary);
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
-.lighting-workbench .lighting-mode-switch {
+.lighting-mode-switch {
   flex: 0 0 auto;
 }
 
@@ -119,28 +249,86 @@
 
 .lighting-workbench .keyboard-context {
   grid-area: caption;
-  max-width: none;
   margin: 0;
   padding: 0 0.25rem;
   text-align: left;
 }
 
-.lighting-workbench .lighting-editor,
+.lighting-editor,
 .lighting-workbench .custom-lighting {
-  position: static;
   grid-area: inspector;
-  width: auto;
-  max-height: none;
-  margin: 0;
-  overflow: visible;
+  min-width: 0;
 }
 
-.lighting-workbench .lighting-editor {
-  gap: 0.75rem;
+.lighting-editor {
+  display: grid;
+  align-items: start;
+}
+
+/* Flex, not grid: a sticky child of a grid can be held inside its own row. */
+.lighting-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.lighting-controls > * {
+  flex: 1 1 100%;
+}
+
+.lighting-controls > .control-effect,
+.lighting-controls > .control-color {
+  flex: 1 1 18rem;
+}
+
+.level-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+}
+
+/* Above the controls, below the open effect list. */
+.lighting-apply-bar,
+.custom-apply-actions {
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--separator);
+  background: var(--stage-surface);
+}
+
+.lighting-apply-bar {
+  justify-content: space-between;
+}
+
+.custom-apply-actions {
+  justify-content: flex-end;
+}
+
+.lighting-apply-bar > span {
+  min-width: 0;
+  flex: 1 1 10rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.lighting-apply-bar > .lighting-feedback,
+.custom-apply-actions > .lighting-feedback {
+  flex-basis: 100%;
+  margin: 0;
+  padding-block: 0.4rem;
 }
 
 .lighting-workbench .sleep-section {
   display: grid;
+  grid-area: sleep;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 1rem;
@@ -248,17 +436,15 @@
 
 .device-workspace {
   display: grid;
-  width: min(100%, var(--measure-form));
-  margin-inline: auto;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  padding: 0;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
   background: var(--stage-surface);
   box-shadow: inset 0 1px rgb(255 255 255 / 7%);
 }
 
 .device-workspace .device-card {
+  align-content: start;
   padding: var(--panel-inset);
   border: 0;
   border-radius: 0;
@@ -267,7 +453,7 @@
 }
 
 .device-workspace .device-card + .device-card {
-  border-top: 1px solid var(--stage-line);
+  border-left: 1px solid var(--stage-line);
 }
 
 .risk-notice {
@@ -283,7 +469,20 @@
       "toolbar"
       "preview"
       "caption"
-      "inspector";
+      "inspector"
+      "sleep";
+    grid-template-rows: none;
+  }
+
+  .device-workspace {
+    width: min(100%, var(--measure-form));
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .device-workspace .device-card + .device-card {
+    border-top: 1px solid var(--stage-line);
+    border-left: 0;
   }
 
   .display-panel {
@@ -296,30 +495,18 @@
 }
 
 @media (max-width: 620px) {
-  .app-header-inner {
-    gap: 0.65rem;
-  }
-
-  .workspace-heading {
-    padding: 1.5rem 0 1rem;
-  }
-
-  .workspace-heading h2 {
-    font-size: 1.75rem;
-  }
-
-  .workspace-heading > p:last-child {
-    margin-top: 0.3rem;
-    font-size: 0.875rem;
-  }
-
-  .lighting-workbench .lighting-page-toolbar {
+  .lighting-page-toolbar {
     align-items: stretch;
     flex-direction: column;
     gap: 0.75rem;
   }
 
-  .lighting-workbench .lighting-mode-switch {
+  .lighting-mode-switch {
+    width: 100%;
+  }
+
+  .lighting-apply-bar .primary-action,
+  .custom-apply-actions > button {
     width: 100%;
   }
 
@@ -337,5 +524,27 @@
 
   .risk-notice {
     width: min(calc(100% - (2 * var(--page-gutter))), var(--layout-max));
+  }
+}
+
+@media (pointer: coarse) {
+  .connection-pill,
+  .workspace-nav button {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-header {
+    border: 1px solid var(--text);
+    background: var(--surface-2);
   }
 }

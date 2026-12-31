@@ -145,22 +145,6 @@ export function ImagePanel() {
         {!prepared && <p className="empty-state-copy">Drop images here to preview</p>}
       </section>
       <div className="display-controls">
-        <fieldset className="image-presets" disabled={inputDisabled}>
-          <legend>Try a bundled image</legend>
-          <div>
-            {IMAGE_PRESETS.map((preset) => (
-              <button
-                type="button"
-                className="image-preset"
-                onClick={() => void onPreset(preset)}
-                key={preset.fileName}
-              >
-                <img src={preset.url} alt="" />
-                <span>{preset.name}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <label className={classNames("file-control", inputDisabled && "is-disabled")}>
           <span>
             <strong>{processing ? "Preparing images…" : "Choose images"}</strong>
@@ -180,6 +164,22 @@ export function ImagePanel() {
             }}
           />
         </label>
+        <fieldset className="image-presets" disabled={inputDisabled}>
+          <legend>Try a bundled image</legend>
+          <div>
+            {IMAGE_PRESETS.map((preset) => (
+              <button
+                type="button"
+                className="image-preset"
+                onClick={() => void onPreset(preset)}
+                key={preset.fileName}
+              >
+                <img src={preset.url} alt="" />
+                <span>{preset.name}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         {prepared && (
           <details className="image-selection">
             <summary>

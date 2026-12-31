@@ -717,28 +717,33 @@ minutes = 3. These are firmware enum values rather than minute counts.
 
 ## RGB lighting mode
 
-Sources: `gohv/protocol.rs:53-212`, `gohv/usb.rs:151-172`, and TaxMachine
-`ak820pro.cpp:79-124`. Both AK820-Pro-specific implementations use this
-transaction:
+**Status: reference evidence, awaiting our hardware check.** Sources, read on
+2026-12-31: `igordev96/AJAZZ-AK820-Pro-Driver` at `1894021` (Chrome WebHID on
+`0x0c45:0x8009`, vendor captures, all 20 modes seen working),
+`hcristosm/ak820-linux` at `af6eeb3`, `deddroid/ak820-rs` at `649b8bc`, and
+`gusleig/ajazz-ak820-pro-mac` at `2ad5c55` (driver decompilation).
 
 1. **START** — the standard `0x18` control packet with byte 8 = `0x01`.
 2. **MODE_PREAMBLE** — command `0x13`, byte 8 = `0x01`.
 3. **MODE_DATA** — the mode-specific report described below.
-4. **FINISH** — command `0xF0`, byte 8 = `0x01`.
+4. **COMMIT** — command `0x02`, byte 8 = `0x00`.
+5. **FINISH** — command `0xF0`, byte 8 = `0x01`.
 
-In WebHID, issue a best-effort GET-feature handshake after the three `0x04`
-control packets. The hidapi references read after every MODE_DATA packet, but
-that behavior does not transfer globally to Chrome's unnumbered-report API.
-Wired hardware sweeps established a mode-scoped compromise: acknowledge
-MODE_DATA for modes `0x04`, `0x07`, `0x09`, `0x0B`, and `0x0D`; omit the read
-for the other modes. Without it, modes 7, 9, 11, and 13 retained the previous
-effect. Mode 4 was already read by the earlier report-ID-based implementation
-and worked in the same sweep.
+- All four sources send COMMIT between MODE_DATA and FINISH.
+- The first three end MODE_DATA with `AA 55` at bytes 14–15. igordev96 reports
+  that COMMIT checks this trailer, so the two belong together.
+- The vendor driver waits about 35 ms before and after each command, before
+  reading the reply, and leaves about 75 ms between MODE_DATA and COMMIT.
+  igordev96 needed 60 ms before COMMIT.
+- No source reads a feature report after MODE_DATA.
 
-A second wired sweep on 2026-07-27 validated this policy: every effect from
-`0x01` through `0x13` worked, including the four modes that previously retained
-the prior state. `0x00` was reapplied but not visually graded and remains
-untested.
+The app waits 50 ms before and after each command's read, waits 75 ms after
+MODE_DATA without reading, and does not check the status in any reply.
+
+Earlier revisions omitted COMMIT and sent `55 AA`. A wired sweep of that
+transaction on 2026-07-27 passed effects `0x01`–`0x13` only with a read after
+MODE_DATA for modes `0x04`, `0x07`, `0x09`, `0x0B`, and `0x0D`; `0x00` was not
+graded. That result does not carry over to the transaction above.
 
 The mode data packet's **byte 0 is the requested lighting mode** (not `0x04`);
 hidapi-based references treat it as a report ID. The app builds every packet as
@@ -755,10 +760,10 @@ sends it unchanged as unnumbered WebHID feature report 0. Sub-fields:
 | 8 | 1 | rainbow (bool, 0/1) |
 | 9 | 1 | brightness (0–5) |
 | 10 | 1 | speed (0–5) |
-| 11 | 1 | direction (0=Left, 1=Down, 2=Up, 3=Right per gohv; 0=LEFT, 1=UP, 2=DOWN, 3=RIGHT per TaxMachine — **these disagree, but we don't need lighting control for our scope**) |
+| 11 | 1 | direction (0=Right, 1=Left, 2=Up, 3=Down; see "Direction" below) |
 | 12 – 13 | 2 | padding |
-| 14 | 1 | `0x55` (low byte of little-endian `0xAA55`) |
-| 15 | 1 | `0xAA` (high byte of little-endian `0xAA55`) |
+| 14 | 1 | `0xAA` (trailer) |
+| 15 | 1 | `0x55` (trailer) |
 | 16 – 63 | 48 | padding |
 
 Brightness and speed are discrete integer levels from 0 through 5. Application
@@ -779,14 +784,17 @@ The browser transport sends every selected mode ID unchanged, including Off
 mode bytes in the captured AK820 Pro implementation. Off forces brightness and
 speed to zero; other modes retain their configured levels.
 
-### Direction caveat
+### Direction
 
-Both sources agree that left = 0 and right = 3. They disagree on the middle
-values: gohv encodes down = 1 and up = 2, while TaxMachine declares up = 1 and
-down = 2. The TypeScript implementation follows gohv because it contains
-explicit mode-aware direction handling and is the newer direct AK820 Pro
-implementation. Scrolling up/down must be verified on physical hardware before
-the lighting interface is considered complete.
+**Reference evidence, awaiting our hardware check.** igordev96 established 0 =
+right, 1 = left, 2 = up, 3 = down by capture and eye. deddroid and hcristosm saw
+0 = 3 (right and down) and 1 = 2 (left and up) on their effects, which agrees.
+Older sources (gohv, TaxMachine) give other encodings. Effects without a
+direction control send 0.
+
+Stock firmware 1.13, run in an emulator, treats 0 like 3 and 1 like 2, and makes
+speed 5 the fastest. Some effects obey direction only on the second send; see
+[How the keyboard draws effects](learnings/lighting.md#how-the-keyboard-draws-effects).
 
 ### Supplemental framed custom-RGB transport
 

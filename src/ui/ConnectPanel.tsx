@@ -3,24 +3,14 @@ import { useDeviceSession } from "../device/DeviceSession";
 import { errorMessage } from "./text";
 
 export function ConnectPanel() {
-  const { connected, lastResponseAt, activeOperation, connect, disconnect } = useDeviceSession();
+  const { connected, lastResponseAt, activeOperation, connectionError, connect, disconnect } =
+    useDeviceSession();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const onClick = async () => {
     setBusy(true);
-    setError(null);
-    try {
-      if (connected) {
-        await disconnect();
-      } else {
-        await connect();
-      }
-    } catch (error) {
-      setError(errorMessage(error, "Connection failed"));
-    } finally {
-      setBusy(false);
-    }
+    await (connected ? disconnect() : connect());
+    setBusy(false);
   };
 
   return (
@@ -51,7 +41,8 @@ export function ConnectPanel() {
         <p className="hint">
           Connect the keyboard via <strong>USB-C cable</strong> and set the mode switch to{" "}
           <strong>wired</strong>. The TFT configuration interface is not exposed over Bluetooth or
-          the 2.4&nbsp;GHz dongle — time sync and image upload will not work in those modes.
+          the 2.4&nbsp;GHz dongle — time sync and image upload will not work in those modes. A
+          keyboard you have connected before reconnects by itself.
         </p>
       )}
       <button
@@ -64,9 +55,9 @@ export function ConnectPanel() {
       >
         {connected ? "Disconnect" : "Connect keyboard"}
       </button>
-      {error && (
+      {connectionError !== null && (
         <p className="inline-status is-error" role="alert">
-          {error}
+          {errorMessage(connectionError, "Connection failed")}
         </p>
       )}
     </section>

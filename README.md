@@ -37,7 +37,8 @@ V2, and Sonix-based models—are not supported.
 3. Open the [web configurator](https://craigsdel.github.io/ajazz-ak820-config/)
    in Chrome or Edge.
 4. Select **Device → Connect keyboard**, then choose the keyboard in the browser
-   prompt. Grant access to both vendor HID interfaces if prompted.
+   prompt. Grant access to both vendor HID interfaces if prompted. After that,
+   the app reconnects by itself after a reload or replug.
 5. Choose a workspace:
 
    - **Lighting** changes effects, colour, brightness, speed, direction, and the
@@ -105,7 +106,8 @@ Custom RGB uses a write-only feature-report transaction recovered from OEM
 driver captures. The keyboard firmware returns to its stored preset unless the
 custom table is continuously streamed, so live RGB runs only while the per-key
 panel is open and the tab is in the foreground (browsers slow timers in
-background tabs). Refreshes are scheduled start-to-start so USB transfer time does
+background tabs). It stops if the keyboard disconnects and does not restart on
+reconnect. Refreshes are scheduled start-to-start so USB transfer time does
 not create a visible gap. The app cannot read or restore a previous custom
 layout.
 
@@ -115,7 +117,7 @@ layout.
 
 - Confirm that the cable supports data, not charging only.
 - Put the keyboard in wired mode and disconnect the 2.4 GHz receiver.
-- Reload the page after reconnecting the USB cable.
+- Unplug and reconnect the USB cable, then select **Connect keyboard** again.
 - Verify that the device identity is `0x0c45:0x8009`.
 
 ### The Connect button is unavailable
@@ -125,10 +127,14 @@ available in Safari or Firefox and does not work in an insecure browser context.
 
 ### The keyboard stops responding
 
-Press a key to wake it, then retry. If the app reports a disconnection, reconnect
-from the Device workspace and grant both HID interface permissions when asked.
-If necessary, unplug and reconnect the keyboard only after the current operation
-has finished.
+Press a key to wake it, then retry. After a disconnection the app reconnects a
+known keyboard by itself; otherwise select **Connect keyboard** in the Device
+workspace. If it keeps dropping, connect it directly rather than through a USB
+hub. Unplug the keyboard only after the current operation has finished.
+
+### The browser could not open the keyboard
+
+Close other keyboard software and other tabs that use it, then try again.
 
 ### Linux reports access denied
 
@@ -221,10 +227,11 @@ Bug reports, protocol findings, tests, and focused pull requests are welcome.
 Before submitting code, run:
 
 ```bash
-npm run test:coverage
-npm run lint
-npm run build
+scripts/check.sh
 ```
+
+It runs the tests with coverage, the linter, a format check, and the production
+build. Full logs are in `.run/checks/`.
 
 Coverage includes all application TypeScript and TSX except test setup and the
 browser entry point. CI enforces minimum coverage of **70% statements**, **60%

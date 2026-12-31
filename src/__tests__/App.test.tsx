@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/preact";
+import { cleanup, fireEvent, render, within } from "@testing-library/preact";
 import { afterEach, describe, expect, test } from "vitest";
 import { Configurator } from "../App";
 import { DeviceSessionProvider } from "../device/DeviceSession";
@@ -42,6 +42,42 @@ describe("Configurator workspace", () => {
     expect(view.getByRole("button", { name: "Sync now" })).toBeTruthy();
   });
 
+  test("keeps the tabs and connection status in one header", () => {
+    const view = renderConfigurator();
+    const banner = within(view.getByRole("banner"));
+
+    expect(banner.getByRole("navigation", { name: "Configurator sections" })).toBeTruthy();
+    expect(banner.getByRole("button", { name: /Open device settings/ })).toBeTruthy();
+    expect(banner.getByText("Not connected")).toBeTruthy();
+  });
+
+  test("names each workspace for screen readers without a visible title", () => {
+    const view = renderConfigurator();
+
+    for (const label of ["Lighting", "Display", "Testing", "Device"]) {
+      fireEvent.click(view.getByRole("button", { name: new RegExp(`^${label}:`) }));
+      const heading = view.getByRole("heading", { level: 2, name: label });
+      expect(heading.classList.contains("visually-hidden")).toBe(true);
+    }
+    expect(view.queryByText("Connected, in sync and ready to go.")).toBeNull();
+  });
+
+  test("sends nothing when a workspace is opened", async () => {
+    const controller = new MockDeviceController();
+    await controller.connect();
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <Configurator showTesting />
+      </DeviceSessionProvider>,
+    );
+
+    for (const label of ["Display", "Testing", "Device", "Lighting"]) {
+      fireEvent.click(view.getByRole("button", { name: new RegExp(`^${label}:`) }));
+    }
+    expect(controller.sent).toHaveLength(0);
+    expect(controller.featureReads).toBe(0);
+  });
+
   test("can hide the hardware testing workspace", () => {
     const view = renderConfigurator(false);
     expect(view.queryByRole("button", { name: /Testing:/ })).toBeNull();
@@ -54,6 +90,19 @@ describe("Configurator workspace", () => {
       </DeviceSessionProvider>,
     );
     expect(view.queryByRole("button", { name: /Testing:/ })).toBeNull();
+  });
+
+  test("connects a granted keyboard on load without sending anything", async () => {
+    const controller = new MockDeviceController({ granted: true });
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <Configurator />
+      </DeviceSessionProvider>,
+    );
+
+    expect(await view.findByRole("button", { name: /Keyboard connected/ })).toBeTruthy();
+    expect(controller.sent).toHaveLength(0);
+    expect(controller.featureReads).toBe(0);
   });
 
   test("connection summary is a shortcut to device settings", () => {

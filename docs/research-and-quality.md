@@ -4,7 +4,7 @@ This document records the evidence behind the configurator's responsive UI and
 RGB decisions. It is deliberately conservative: byte-level tests prove what the
 app sends, while only a physical keyboard proves what a firmware revision does.
 
-Last reviewed: 2026-09-14.
+Last reviewed: 2026-12-31.
 
 ## Product and design objective
 
@@ -23,20 +23,30 @@ unusable thumbnail.
 | [WCAG 2.2: Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Content should remain usable at 320 CSS pixels; intrinsically two-dimensional interfaces may scroll within their own region. | Reflow every panel and isolate horizontal scrolling to the spatial keyboard canvas. |
 | [WCAG 2.2: Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Pointer targets should be at least 24 by 24 CSS pixels or have sufficient separation. | Mobile navigation and colour swatches exceed that minimum; the keyboard canvas preserves usable key geometry rather than scaling indefinitely. |
 | [MDN: CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries) | Components can respond to available container width instead of assuming a particular device. | Prefer intrinsic grids and content-pressure breakpoints. Container queries remain a future cleanup opportunity because the current stylesheet has route-level layout rules. |
+| [Keebs For All: VIA setup](https://keebsforall.com/blog/via-firmware-setup-beginner-guide/), [Akko: VIA guide](https://akkogear.eu/blogs/news/how-to-use-via-beginners-guide) | Keyboard picture on top, controls below, lighting in its own section. | Keep the keyboard as the anchor and Lighting separate. |
+| [Android canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) | A supporting pane sits beside the content when wide and below it when narrow. | Keep preview and inspector side by side on desktop, stacked below. |
+| [NN/g: sticky headers](https://www.nngroup.com/articles/sticky-headers/) | Keep sticky headers as small as readable text and tap targets allow. | One header bar and no large page title. |
+| [NN/g: content-to-chrome ratio](https://www.nngroup.com/articles/content-chrome-ratio/) | Hiding navigation on large screens gains little. | Tabs stay visible at every width. |
 | [ak820pro-modder protocol notes](https://github.com/wsclx/ak820pro-modder/blob/main/docs/PROTOCOL.md) | A firmware-1.07 investigation reports an official-driver output-report protocol with `SET_LED_EFFECT` `0x23` and `SET_CUSTOM_LED_DATA` `0x24`. | Track this as a second protocol family. Do not replace the feature-report path already verified on this project's target until the alternate path passes the hardware gate below. |
+
+The layout sources (VIA, Android, NN/g) were read as search summaries, not
+checked by hands-on use.
 
 ## Responsive contract
 
 - At 320 CSS pixels, ordinary content reflows without page-level horizontal
-  scrolling, clipping, or overlapping the bottom navigation.
-- Below 621 CSS pixels, navigation becomes a sticky four-item bar with icons,
-  text labels, and at least 44 CSS pixels of height. It occupies layout space
-  and therefore cannot cover form controls or status messages.
+  scrolling or clipping.
+- The brand, tabs and connection text share one sticky header. Below 621 CSS
+  pixels the tabs form its second row, in equal columns with icons, text labels,
+  and at least 44 CSS pixels of height.
+- Apply buttons and their results stick to the bottom of the screen while their
+  controls are in view. Neither they nor the header may cover a focused control.
 - The keyboard preview keeps a 38rem internal canvas on narrow screens. Its own
   horizontal scrollbar and nearby instruction communicate that it can be panned.
 - At 621–1024 CSS pixels, workspaces are single-column and controls retain their
   full labels.
-- Above 1024 CSS pixels, the lighting preview and inspector may share a row.
+- Above 1024 CSS pixels, the lighting preview and inspector share a row, and
+  the Device cards sit side by side.
 - Browser zoom must preserve text enlargement. Do not counteract zoom by
   reducing root font size or scaling the entire application.
 - Reduced-motion, reduced-transparency, increased-contrast, keyboard focus, and
@@ -49,7 +59,9 @@ There are currently two incompatible bodies of evidence:
 1. This repository's target keyboard accepted a four-feature-report lighting
    transaction on its control interface. Effects 1–19 were physically checked
    on 2026-07-27. The firmware sometimes required the complete transaction to be
-   repeated before it committed.
+   repeated before it committed. The app now sends the five-report form with
+   COMMIT from other AK820 Pro projects, which awaits our hardware check
+   ([protocol notes](protocol-notes.md#rgb-lighting-mode)).
 2. A separate firmware-1.07/macOS investigation derived the official web-driver
    framing: 64-byte output reports beginning with `0xAA`, commands `0x23` for a
    16-byte effect payload and `0x24` for a 512-byte per-key table. It reports
