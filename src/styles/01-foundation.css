@@ -683,9 +683,6 @@ select {
 }
 
 .keyboard-preview {
-  --key-light: #ff0000;
-  --key-brightness: 1;
-  --effect-speed: 1s;
   overflow-x: auto;
   min-width: 0;
   max-width: 100%;
@@ -940,6 +937,11 @@ select {
 }
 
 .keyboard-key {
+  /* The preview sets the light of each key: its colour, and a level from 0 to 1. */
+  --key-light: #000;
+  --key-level: 0;
+  --key-glow: 0 0 9px 2px
+    color-mix(in srgb, var(--key-light) calc(100% * var(--key-level)), transparent);
   flex-basis: 0;
   min-width: 0;
   min-height: 0;
@@ -951,8 +953,8 @@ select {
   box-shadow:
     inset 0 -2px 0 #8b8d8c,
     0 2px 1px #050607,
-    0 0 calc(9px * var(--key-brightness)) var(--key-light);
-  color: color-mix(in srgb, #222 75%, var(--key-light) calc(25% * var(--key-brightness)));
+    var(--key-glow);
+  color: color-mix(in srgb, #222, var(--key-light) calc(25% * var(--key-level)));
   font-size: 0.55rem;
   text-align: center;
 }
@@ -969,7 +971,7 @@ select {
   box-shadow:
     inset 0 -2px 0 #a87500,
     0 2px 1px #050607,
-    0 0 calc(9px * var(--key-brightness)) var(--key-light);
+    var(--key-glow);
   color: #292306;
 }
 
@@ -1023,11 +1025,6 @@ select {
   outline-offset: 1px;
 }
 
-.keyboard-preview.is-per-key {
-  --key-light: #ef5350;
-  --key-brightness: 1;
-}
-
 .keyboard-preview.is-per-key .keyboard-key {
   border-color: #090a0b;
   box-shadow:
@@ -1041,126 +1038,6 @@ select {
 .keyboard-spacer {
   flex-basis: 0;
   min-width: 0;
-}
-
-.keyboard-preview.is-rainbow .keyboard-key,
-.keyboard-preview.is-bloom .keyboard-key,
-.keyboard-preview.is-spectrum .keyboard-key {
-  --key-light: hsl(calc(var(--key-x) * 22deg + var(--key-y) * 17deg) 100% 58%);
-}
-
-.keyboard-preview.is-steady.is-rainbow .keyboard-key {
-  animation: keyboard-static-palette var(--effect-speed) linear infinite;
-  animation-delay: calc(var(--key-x) * -0.07s);
-}
-
-.keyboard-preview.is-twinkle .keyboard-key {
-  animation: keyboard-twinkle var(--effect-speed) steps(2, jump-none) infinite;
-  animation-delay: calc(var(--key-seed) * var(--effect-speed) * -1);
-}
-
-.keyboard-preview.is-snow .keyboard-key {
-  animation: keyboard-snow var(--effect-speed) ease-in infinite;
-  animation-delay: calc((var(--key-y) * -0.19s) + (var(--key-seed) * -0.35s));
-}
-
-.keyboard-preview.is-bloom .keyboard-key {
-  animation: keyboard-bloom var(--effect-speed) ease-in-out infinite;
-  animation-delay: calc(var(--key-distance) * -0.075s);
-}
-
-.keyboard-preview.is-breath .keyboard-key {
-  animation: keyboard-breath var(--effect-speed) ease-in-out infinite alternate;
-}
-
-.keyboard-preview.is-spectrum .keyboard-key {
-  animation: keyboard-spectrum var(--effect-speed) linear infinite;
-  animation-delay: calc(var(--key-x) * -0.055s);
-}
-
-.keyboard-preview.is-fountain .keyboard-key {
-  animation: keyboard-fountain var(--effect-speed) ease-out infinite;
-  animation-delay: calc(var(--key-distance) * 0.08s);
-  animation-fill-mode: backwards;
-}
-
-.keyboard-preview.is-cross-wave .keyboard-key {
-  animation: keyboard-cross-wave var(--effect-speed) ease-in-out infinite;
-  animation-delay: calc(var(--key-y) * -0.18s);
-}
-
-.keyboard-preview.is-rolling-wave .keyboard-key {
-  animation: keyboard-rolling-wave var(--effect-speed) ease-in-out infinite;
-  animation-delay: calc(var(--key-x) * -0.075s);
-}
-
-.keyboard-preview.is-rotating-wave .keyboard-key {
-  animation: keyboard-rotating-wave var(--effect-speed) ease-in-out infinite;
-  animation-delay: calc(var(--key-angle) * -0.18s);
-}
-
-.keyboard-preview.is-flow .keyboard-key {
-  animation: keyboard-flow var(--effect-speed) linear infinite;
-  animation-delay: calc(var(--key-x) * -0.065s);
-}
-
-.keyboard-preview.is-layered-wave .keyboard-key {
-  animation: keyboard-layered-wave var(--effect-speed) ease-in-out infinite alternate;
-  animation-delay: calc((var(--key-x) + var(--key-y) * 2) * -0.045s);
-}
-
-.keyboard-preview.is-diagonal-rain .keyboard-key {
-  animation: keyboard-diagonal-rain var(--effect-speed) ease-in infinite;
-  animation-delay: calc((var(--key-x) + var(--key-y) * 2.5) * -0.04s);
-}
-
-.keyboard-preview.is-shuttle .keyboard-key {
-  animation: keyboard-shuttle var(--effect-speed) ease-in-out infinite alternate;
-  animation-delay: calc(var(--key-x) * -0.07s);
-}
-
-.keyboard-preview .keyboard-key.is-light-blocked {
-  animation: none;
-  box-shadow:
-    inset 0 -2px 0 #a87500,
-    0 2px 1px #050607;
-  filter: none;
-}
-
-.keyboard-preview.is-reactive-on.has-preview-trigger .keyboard-key,
-.keyboard-preview.is-reactive-off.has-preview-trigger .keyboard-key {
-  filter: brightness(0.25);
-}
-
-.keyboard-preview.is-reactive-on .keyboard-key.is-preview-origin {
-  animation: keyboard-reactive-on var(--effect-speed) ease-out 1;
-}
-
-.keyboard-preview.is-reactive-off .keyboard-key:not(.is-preview-origin) {
-  filter: brightness(1.25);
-}
-
-.keyboard-preview.is-reactive-off .keyboard-key.is-preview-origin {
-  animation: keyboard-reactive-off var(--effect-speed) ease-out 1;
-}
-
-.keyboard-preview.is-burst.has-preview-trigger .keyboard-key {
-  animation: keyboard-burst var(--effect-speed) ease-out 1;
-  animation-delay: calc(var(--trigger-distance) * 0.045s);
-}
-
-.keyboard-preview.is-dual-trail.has-preview-trigger .keyboard-key {
-  animation: keyboard-dual-trail var(--effect-speed) ease-out 1;
-  animation-delay: calc(var(--trigger-x-distance) * 0.045s);
-}
-
-.keyboard-preview.is-ripple.has-preview-trigger .keyboard-key {
-  animation: keyboard-ripple var(--effect-speed) ease-out 1;
-  animation-delay: calc(var(--trigger-distance) * 0.065s);
-}
-
-.keyboard-preview.is-reversed .keyboard-key {
-  animation-direction: reverse;
 }
 
 .lighting-feedback {
@@ -1255,219 +1132,6 @@ select {
   color: #89919a;
   font-size: 0.72rem;
   text-align: center;
-}
-
-@keyframes keyboard-static-palette {
-  to {
-    filter: hue-rotate(360deg);
-  }
-}
-
-@keyframes keyboard-twinkle {
-  0%,
-  72% {
-    filter: brightness(0.22);
-  }
-  76%,
-  82% {
-    filter: brightness(2);
-  }
-  86%,
-  100% {
-    filter: brightness(0.35);
-  }
-}
-
-@keyframes keyboard-snow {
-  0%,
-  18% {
-    filter: brightness(0.2);
-  }
-  42% {
-    filter: brightness(1.75);
-  }
-  70%,
-  100% {
-    filter: brightness(0.3);
-  }
-}
-
-@keyframes keyboard-bloom {
-  0%,
-  100% {
-    filter: brightness(0.3) hue-rotate(0deg);
-  }
-  50% {
-    filter: brightness(1.7) hue-rotate(180deg);
-  }
-}
-
-@keyframes keyboard-breath {
-  to {
-    filter: brightness(0.35);
-  }
-}
-
-@keyframes keyboard-spectrum {
-  to {
-    filter: hue-rotate(360deg) brightness(1.2);
-  }
-}
-
-@keyframes keyboard-fountain {
-  0%,
-  100% {
-    filter: brightness(0.2);
-  }
-  38%,
-  55% {
-    filter: brightness(1.8);
-  }
-}
-
-@keyframes keyboard-cross-wave {
-  0%,
-  100% {
-    filter: brightness(0.25);
-  }
-  45%,
-  58% {
-    filter: brightness(1.7);
-  }
-}
-
-@keyframes keyboard-rolling-wave {
-  0%,
-  100% {
-    filter: brightness(0.18);
-  }
-  35%,
-  55% {
-    filter: brightness(1.85);
-  }
-}
-
-@keyframes keyboard-rotating-wave {
-  0%,
-  100% {
-    filter: brightness(0.2);
-  }
-  46%,
-  62% {
-    filter: brightness(1.75);
-  }
-}
-
-@keyframes keyboard-flow {
-  0%,
-  100% {
-    filter: brightness(0.32);
-  }
-  25% {
-    filter: brightness(1.55);
-  }
-  55% {
-    filter: brightness(0.55);
-  }
-}
-
-@keyframes keyboard-layered-wave {
-  0% {
-    filter: brightness(0.25);
-  }
-  45% {
-    filter: brightness(1.55);
-  }
-  70% {
-    filter: brightness(0.5);
-  }
-  100% {
-    filter: brightness(1.2);
-  }
-}
-
-@keyframes keyboard-diagonal-rain {
-  0%,
-  15% {
-    filter: brightness(0.2);
-  }
-  34%,
-  48% {
-    filter: brightness(1.8);
-  }
-  78%,
-  100% {
-    filter: brightness(0.3);
-  }
-}
-
-@keyframes keyboard-shuttle {
-  0%,
-  100% {
-    filter: brightness(0.22);
-  }
-  48%,
-  56% {
-    filter: brightness(1.9);
-  }
-}
-
-@keyframes keyboard-reactive-on {
-  0% {
-    filter: brightness(2);
-  }
-  70%,
-  100% {
-    filter: brightness(0.25);
-  }
-}
-
-@keyframes keyboard-reactive-off {
-  0% {
-    filter: brightness(0.1);
-  }
-  100% {
-    filter: brightness(1.25);
-  }
-}
-
-@keyframes keyboard-burst {
-  0% {
-    filter: brightness(2);
-  }
-  60%,
-  100% {
-    filter: brightness(0.2);
-  }
-}
-
-@keyframes keyboard-dual-trail {
-  0% {
-    filter: brightness(1.85);
-  }
-  72%,
-  100% {
-    filter: brightness(0.22);
-  }
-}
-
-@keyframes keyboard-ripple {
-  0%,
-  18% {
-    filter: brightness(2);
-  }
-  65%,
-  100% {
-    filter: brightness(0.2);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Repeated class raises specificity above every effect/trigger selector. */
-  .keyboard-preview.keyboard-preview.keyboard-preview.keyboard-preview .keyboard-key {
-    animation: none;
-    filter: brightness(0.85);
-  }
 }
 
 /* Large monitors get a roomier workspace without distorting the hardware preview. */

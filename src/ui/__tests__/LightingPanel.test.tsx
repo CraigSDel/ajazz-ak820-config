@@ -9,6 +9,7 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 async function renderPanel(controller = new MockDeviceController()) {
@@ -20,6 +21,26 @@ async function renderPanel(controller = new MockDeviceController()) {
   );
   return { controller, ...view };
 }
+
+type View = Awaited<ReturnType<typeof renderPanel>>;
+
+/** Preview keys are hidden from assistive technology, so find them by legend. */
+function keyButton(view: View, legend: string): HTMLElement {
+  const legends: Record<string, string> = { Down: "↓" };
+  const button = [...view.container.querySelectorAll<HTMLElement>(".keyboard-key")].find(
+    (key) => key.textContent === (legends[legend] ?? legend),
+  );
+  if (!button) throw new Error(`No preview key ${legend}`);
+  return button;
+}
+
+const keyLevel = (view: View, legend: string) =>
+  Number(keyButton(view, legend).style.getPropertyValue("--key-level"));
+
+const advance = (milliseconds: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
 
 describe("LightingPanel", () => {
   test("previews the selected color on a virtual AK820 Pro keyboard", async () => {
@@ -59,28 +80,18 @@ describe("LightingPanel", () => {
     expect(view.getByText("Built-in multicolor palette")).toBeTruthy();
   });
 
-  test("uses presentation metadata to name and animate a protocol effect", async () => {
+  test("names the selected effect", async () => {
     const view = await renderPanel();
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
-
     selectEffect(view, "Scrolling");
-
-    expect(preview.classList.contains("is-cross-wave")).toBe(true);
-    expect(preview.getAttribute("aria-label")).toContain("Scrolling effect");
+    expect(view.getByLabelText(/Scrolling effect/)).toBeTruthy();
   });
 
-  test("keeps the opaque accent keycaps unlit during Colourful and Spectrum Cycle", async () => {
+  test("lights the yellow keycaps during Colourful and Spectrum Cycle", async () => {
     const view = await renderPanel();
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
-
-    selectEffect(view, "Colourful");
-    expect(preview.querySelectorAll(".is-accent-key.is-light-blocked")).toHaveLength(3);
-
-    selectEffect(view, "Spectrum Cycle");
-    expect(preview.querySelectorAll(".is-accent-key.is-light-blocked")).toHaveLength(3);
-
-    selectEffect(view, "Static");
-    expect(preview.querySelectorAll(".is-light-blocked")).toHaveLength(0);
+    for (const name of ["Colourful", "Spectrum Cycle"]) {
+      selectEffect(view, name);
+      expect(["Esc", "Enter", "Space"].map((label) => keyLevel(view, label))).toEqual([1, 1, 1]);
+    }
   });
 
   test("shows only the directions supported by the selected mode", async () => {
@@ -153,37 +164,79 @@ describe("LightingPanel", () => {
     expect(view.getByLabelText("Speed")).toBeTruthy();
   });
 
-  test("previews reactive presentation metadata on pointer input", async () => {
+  test("shows a key-press effect when a preview key is pressed", async () => {
     const view = await renderPanel();
     selectEffect(view, "Ripples");
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
-    expect(preview.classList.contains("has-preview-trigger")).toBe(false);
-    const key = preview.querySelector(".keyboard-key") as HTMLElement;
-    fireEvent.pointerDown(key);
-    expect(preview.classList.contains("has-preview-trigger")).toBe(true);
-    expect(key.classList.contains("is-preview-origin")).toBe(true);
+    expect(view.getByText(/Press a key on the preview/)).toBeTruthy();
+    expect(keyLevel(view, "G")).toBe(0);
+
+    fireEvent.pointerDown(keyButton(view, "G"));
+    expect(keyLevel(view, "G")).toBe(1);
+    expect(keyLevel(view, "K")).toBe(0);
+
+    await advance(100);
+    expect(keyLevel(view, "K")).toBeGreaterThan(0);
   });
 
-  test("includes side keys in reactive geometry", async () => {
+  test("ignores pressed preview keys in effects that do not react", async () => {
     const view = await renderPanel();
-    selectEffect(view, "Ripples");
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
-    const sideKey = preview.querySelector(".keyboard-side .is-navigation") as HTMLElement;
-
-    expect(sideKey.getAttribute("style")).toContain("--key-x");
-    fireEvent.pointerDown(sideKey);
-    expect(sideKey.classList.contains("is-preview-origin")).toBe(true);
+    expect(view.queryByText(/Press a key on the preview/)).toBeNull();
+    fireEvent.pointerDown(keyButton(view, "G"));
+    expect(keyLevel(view, "G")).toBe(1);
+    expect(keyLevel(view, "K")).toBe(1);
   });
 
-  test("maps firmware speed levels to profile durations", async () => {
+  test("spreads key-press effects from the side keys", async () => {
+    const view = await renderPanel();
+    selectEffect(view, "Explode");
+    fireEvent.pointerDown(keyButton(view, "PgUp"));
+    await advance(100);
+    expect(keyLevel(view, "P")).toBeGreaterThan(0);
+    expect(keyLevel(view, "Home")).toBe(0);
+  });
+
+  test("runs the preview faster at a higher speed", async () => {
+    const levelAfterOneSecond = async (speed: string) => {
+      const view = await renderPanel();
+      selectEffect(view, "Breath");
+      fireEvent.input(view.getByLabelText("Speed"), { target: { value: speed } });
+      await advance(1000);
+      const level = keyLevel(view, "G");
+      view.unmount();
+      return level;
+    };
+    expect(await levelAfterOneSecond("5")).toBeGreaterThan(await levelAfterOneSecond("1"));
+  });
+
+  test("keeps the animation running when a setting changes", async () => {
     const view = await renderPanel();
     selectEffect(view, "Breath");
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
+    await advance(1500);
+    const level = keyLevel(view, "G");
+    fireEvent.click(view.getByRole("button", { name: "Use Blue" }));
+    expect(keyLevel(view, "G")).toBeCloseTo(level, 1);
+    expect(keyButton(view, "G").style.getPropertyValue("--key-light")).toBe("#0000ff");
+  });
 
-    fireEvent.input(view.getByLabelText("Speed"), { target: { value: "1" } });
-    expect(preview.getAttribute("style")).toContain("--effect-speed: 2.4s");
-    fireEvent.input(view.getByLabelText("Speed"), { target: { value: "5" } });
-    expect(preview.getAttribute("style")).toContain("--effect-speed: 0.8s");
+  test("shows a still frame when the visitor prefers reduced motion", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const view = await renderPanel();
+    selectEffect(view, "Breath");
+    const level = keyLevel(view, "G");
+    expect(level).toBeGreaterThan(0);
+    await advance(700);
+    expect(keyLevel(view, "G")).toBe(level);
+  });
+
+  test("stops drawing when the panel closes", async () => {
+    const view = await renderPanel();
+    selectEffect(view, "Breath");
+    await advance(100);
+    view.unmount();
+    await advance(100); // Preact requests one frame of its own to clean up.
+    const requestFrame = vi.spyOn(window, "requestAnimationFrame");
+    await advance(100);
+    expect(requestFrame).not.toHaveBeenCalled();
   });
 
   test("submits lighting through the device transaction", async () => {
@@ -231,12 +284,18 @@ describe("LightingPanel", () => {
     expect(view.getByLabelText("Lighting sleep timeout")).toBeTruthy();
   });
 
-  test("previews only effects with a direction as reversed", async () => {
+  test("moves the preview the way the direction says", async () => {
     const view = await renderPanel();
-    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
-    expect(preview.classList.contains("is-reversed")).toBe(false);
-    selectEffect(view, "Rolling");
-    expect(preview.classList.contains("is-reversed")).toBe(true);
+    selectEffect(view, "Flowing");
+    fireEvent.change(view.getByLabelText("Direction"), { target: { value: "0" } });
+    await advance(1000);
+    expect(keyLevel(view, "Q")).toBeGreaterThan(0);
+    expect(keyLevel(view, "A")).toBe(0);
+
+    fireEvent.change(view.getByLabelText("Direction"), { target: { value: "1" } });
+    await advance(20);
+    expect(keyLevel(view, "Q")).toBe(0);
+    expect(keyLevel(view, "A")).toBeGreaterThan(0);
   });
 
   test("does not report success or remember lighting when COMMIT fails", async () => {
@@ -305,7 +364,7 @@ describe("LightingPanel", () => {
   });
 });
 
-function selectEffect(view: Awaited<ReturnType<typeof renderPanel>>, name: string) {
+function selectEffect(view: View, name: string) {
   fireEvent.click(view.getByLabelText("Lighting effect"));
   fireEvent.click(view.getByRole("button", { name }));
 }
@@ -316,10 +375,6 @@ describe("LightingPanel effect switching", () => {
     selectEffect(view, "Rolling");
     fireEvent.change(view.getByLabelText("Direction"), { target: { value: "1" } });
     selectEffect(view, "Falling");
-    expect(view.getByLabelText(/Virtual AK820 Pro lighting preview/).className).not.toContain(
-      "is-reversed",
-    );
-
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
     await finishOperation();
     expect(view.getByText(/Lighting applied/)).toBeTruthy();

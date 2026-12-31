@@ -120,6 +120,7 @@ export function LightingPanel() {
       <p className="keyboard-context">
         {editingMode === "effects" ? (
           <>
+            {selectedEffect.reactive && "Press a key on the preview to see this effect · "}
             The preview approximates each animation · nothing is sent until you apply.
             <span className="mobile-pan-hint"> Swipe sideways to inspect every key.</span>
           </>

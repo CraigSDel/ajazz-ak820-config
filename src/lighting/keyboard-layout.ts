@@ -10,8 +10,8 @@ export type LightingKey = {
   group?: "function" | "numbers" | "letters" | "modifiers" | "navigation" | "arrows";
   /** Yellow accent keycap in the product image. */
   accent?: boolean;
-  /** Drawn in the right-hand column beside the knob, at this preview position. */
-  rail?: { x: number; y: number };
+  /** Drawn in the right-hand column, beside the knob and the screen. */
+  rail?: boolean;
 };
 
 type KeyOptions = Pick<LightingKey, "accent" | "rail">;
@@ -27,8 +27,6 @@ const gap = (label: string, width: number): LightingKey => ({ label: `gap-${labe
 /** Keys with consecutive IDs starting at `firstId`. */
 const run = (firstId: number, labels: readonly string[], group: LightingKey["group"]) =>
   labels.map((label, index) => key(firstId + index, label, group));
-
-const RAIL_X = 16.85;
 
 /** The ANSI AK820 Pro as shown in the product image, with firmware key IDs. */
 export const AK820_KEY_ROWS: readonly (readonly LightingKey[])[] = [
@@ -50,7 +48,7 @@ export const AK820_KEY_ROWS: readonly (readonly LightingKey[])[] = [
     key(0x1f, "=", "numbers"),
     key(0x67, "Backspace", "numbers", 2),
     gap("end", 0.75),
-    key(0x75, "Home", "navigation", 1, { rail: { x: RAIL_X, y: 1 } }),
+    key(0x75, "Home", "navigation", 1, { rail: true }),
   ],
   [
     key(0x25, "Tab", "modifiers", 1.5),
@@ -59,7 +57,7 @@ export const AK820_KEY_ROWS: readonly (readonly LightingKey[])[] = [
     key(0x31, "]", "letters"),
     key(0x43, "\\", "letters", 1.5),
     gap("pgup", 0.75),
-    key(0x76, "PgUp", "navigation", 1, { rail: { x: RAIL_X, y: 2 } }),
+    key(0x76, "PgUp", "navigation", 1, { rail: true }),
   ],
   [
     key(0x37, "Caps", "modifiers", 1.75),
@@ -68,7 +66,7 @@ export const AK820_KEY_ROWS: readonly (readonly LightingKey[])[] = [
     key(0x42, "'", "letters"),
     key(0x55, "Enter", "modifiers", 2.25, { accent: true }),
     gap("pgdn", 0.75),
-    key(0x79, "PgDn", "navigation", 1, { rail: { x: RAIL_X, y: 3 } }),
+    key(0x79, "PgDn", "navigation", 1, { rail: true }),
   ],
   [
     key(0x49, "Shift", "modifiers", 2.25),
@@ -88,13 +86,33 @@ export const AK820_KEY_ROWS: readonly (readonly LightingKey[])[] = [
     gap("arrows", 0.2),
     key(0x63, "Left", "arrows"),
     key(0x64, "Down", "arrows"),
-    key(0x66, "Right", "arrows", 1, { rail: { x: RAIL_X, y: 5 } }),
+    key(0x66, "Right", "arrows", 1, { rail: true }),
   ],
 ] as const;
 
 /** Every lit key, in the order the firmware's custom-lighting table expects. */
 export const AK820_LIGHTING_KEYS = AK820_KEY_ROWS.flat().filter(
   (item): item is LightingKey & { id: number } => item.id !== undefined,
+);
+
+export type LedPosition = { row: number; column: number };
+
+/**
+ * LED columns of the keys in each row, left to right. They come from the
+ * firmware's own table. Wide keys leave gaps: Space sits at column 6.
+ */
+const LED_COLUMNS: readonly (readonly number[])[] = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14],
+  [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+  [0, 1, 2, 6, 9, 10, 11, 12, 13, 14],
+];
+
+/** LED grid position of each key, in the order of `AK820_LIGHTING_KEYS`. */
+export const AK820_LED_POSITIONS: readonly LedPosition[] = LED_COLUMNS.flatMap((columns, row) =>
+  columns.map((column) => ({ row, column })),
 );
 
 export type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
@@ -106,8 +124,8 @@ function leftEdge(row: readonly LightingKey[], index: number): number {
   return row.slice(0, index).reduce((sum, key) => sum + keyWidth(key), 0);
 }
 
-/** Preview position of a key's centre, in key units from the top-left of the main rows. */
-export function keyCentre(rowIndex: number, columnIndex: number): { x: number; y: number } {
+/** A key's centre, in key units from the top-left of the main rows. */
+function keyCentre(rowIndex: number, columnIndex: number): { x: number; y: number } {
   const row = AK820_KEY_ROWS[rowIndex];
   return { x: leftEdge(row, columnIndex) + keyWidth(row[columnIndex]) / 2, y: rowIndex };
 }

@@ -1,21 +1,17 @@
 import type { CSSProperties, TargetedKeyboardEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { rgbToHex } from "../lighting/color";
-import { effectForMode, previewCycleSeconds } from "../lighting/effects";
+import { type KeyPress, previewLights } from "../lighting/effect-preview";
+import { effectForMode } from "../lighting/effects";
 import {
   AK820_KEY_ROWS,
+  AK820_LED_POSITIONS,
   AK820_LIGHTING_KEYS,
   type ArrowKey,
-  keyCentre,
   type LightingKey,
   neighbouringKeyId,
 } from "../lighting/keyboard-layout";
-import {
-  type LightingConfig,
-  LightingDirection,
-  LightingMode,
-  type RGBColor,
-} from "../protocol/lighting";
+import { type LightingConfig, LightingMode, type RGBColor } from "../protocol/lighting";
 import { classNames } from "./text";
 
 type EffectKeyboardProps = {
@@ -33,15 +29,14 @@ type PerKeyKeyboardProps = {
 export type LightingKeyboardProps = EffectKeyboardProps | PerKeyKeyboardProps;
 
 type LitKey = LightingKey & { id: number };
-type Point = { x: number; y: number };
 
 const ARROW_KEYS: readonly string[] = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
-/** Centre of the main key area, in key units. Radial effects animate outward from here. */
-const KEYBOARD_CENTRE: Point = { x: 8.25, y: 2.5 };
 /** Rail keys above this row sit above the screen; the rest sit below it. */
 const SCREEN_ROW = 4;
-/** Colour the per-key editor shows before effect settings exist. */
-const DEFAULT_PREVIEW_COLOR = "#ff0000";
+/** Every key-press effect has finished by then, even at the slowest speed. */
+const PRESS_LIFETIME_MS = 4000;
+/** Shown instead of motion when the visitor prefers less of it. Breath is lit here. */
+const STILL_FRAME_MS = 1500;
 
 /** Shorter keycap legends for keys whose full name is only for screen readers. */
 const KEYCAP_LEGENDS: Record<string, string> = {
@@ -58,51 +53,20 @@ const KEYCAP_LEGENDS: Record<string, string> = {
  * One persistent keyboard canvas. Effects and per-key editing alter the same
  * frame, rows, and key elements instead of swapping separate render trees.
  *
- * The preview animations are CSS. Each key gets custom properties describing
- * its position (`--key-x`, `--key-distance`, …), and each effect's stylesheet
- * turns those into a delay or colour.
+ * `useEffectPreview` lights the keys of an effect without re-rendering.
  */
 export function LightingKeyboard(props: LightingKeyboardProps) {
   const perKey = props.mode === "per-key";
   const config = props.mode === "effect" ? props.config : null;
   const effect = config ? effectForMode(config.mode) : null;
-  // Where the last click landed, for effects that react to key presses.
-  const [pressedAt, setPressedAt] = useState<Point | null>(null);
   const [focusedId, setFocusedId] = useState(AK820_LIGHTING_KEYS[0].id);
   const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
 
-  const color = config ? rgbToHex(config.color) : DEFAULT_PREVIEW_COLOR;
-  const cycleSeconds = previewCycleSeconds(config?.speed);
-  // The multicolour effects have no accent colour to show on the yellow keys.
-  const accentKeysDimmed = effect?.animationId === "bloom" || effect?.animationId === "spectrum";
-  // Effects without a direction send 0, which is also Right.
-  const reversed =
-    Boolean(effect?.directions.length) &&
-    (config?.direction === LightingDirection.Right || config?.direction === LightingDirection.Down);
-
-  const frameClass = perKey
-    ? "is-per-key"
-    : classNames(
-        `is-${(effect ?? effectForMode(LightingMode.Static)).animationId}`,
-        config?.rainbow && "is-rainbow",
-        reversed && "is-reversed",
-        pressedAt && "has-preview-trigger",
-      );
-  const frameStyle = {
-    "--key-light": color,
-    "--key-brightness": config?.mode === LightingMode.Off ? 0 : (config?.brightness ?? 5) / 5,
-    "--effect-speed": `${cycleSeconds}s`,
-  } as CSSProperties;
-  const label = perKey
-    ? "Interactive AK820 Pro per-key lighting editor"
-    : `Virtual AK820 Pro lighting preview, ${effect?.displayName ?? "Static"} effect, ${color}, approximate animation`;
-
-  // A reactive effect's ripple plays once, then the preview returns to idle.
-  useEffect(() => {
-    if (!pressedAt) return;
-    const timer = setTimeout(() => setPressedAt(null), (cycleSeconds + 1) * 1000);
-    return () => clearTimeout(timer);
-  }, [cycleSeconds, pressedAt]);
+  const pressKey = useEffectPreview(config, buttonRefs.current);
+  const color = config && rgbToHex(config.color);
+  const label = effect
+    ? `Virtual AK820 Pro lighting preview, ${effect.displayName} effect, ${color}, approximate animation`
+    : "Interactive AK820 Pro per-key lighting editor";
 
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, keyId: number) => {
     if (!perKey || !ARROW_KEYS.includes(event.key)) return;
@@ -113,36 +77,17 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     buttonRefs.current.get(nextId)?.focus();
   };
 
-  /** One key button. `columnIndex` is set for keys laid out in the main rows. */
-  const renderKey = (key: LitKey, position: Point, columnIndex?: number) => {
+  const renderKey = (key: LitKey) => {
     const { id } = key;
-    const inMainRows = columnIndex !== undefined;
-    const isPressOrigin = !perKey && pressedAt?.x === position.x && pressedAt.y === position.y;
     const style = {
-      ...(inMainRows && { flexGrow: key.width ?? 1, "--key-index": columnIndex }),
-      "--custom-key-color": perKey ? rgbToHex(props.colors[id]) : color,
-      "--key-x": position.x,
-      "--key-y": position.y,
-      "--key-distance": Math.hypot(position.x - KEYBOARD_CENTRE.x, position.y - KEYBOARD_CENTRE.y),
-      "--key-angle": Math.atan2(position.y - KEYBOARD_CENTRE.y, position.x - KEYBOARD_CENTRE.x),
-      // A stable pseudo-random 0–1 value, so twinkling keys don't all flash together.
-      "--key-seed": ((id * 37) % 101) / 100,
-      "--trigger-distance": pressedAt
-        ? Math.hypot(position.x - pressedAt.x, position.y - pressedAt.y)
-        : 0,
-      "--trigger-x-distance": pressedAt ? Math.abs(position.x - pressedAt.x) : 0,
+      ...(!key.rail && { flexGrow: key.width ?? 1 }),
+      ...(perKey && { "--custom-key-color": rgbToHex(props.colors[id]) }),
     } as CSSProperties;
 
     return (
       <button
         type="button"
-        className={classNames(
-          "keyboard-key",
-          `is-${key.group}`,
-          key.accent && "is-accent-key",
-          key.accent && accentKeysDimmed && "is-light-blocked",
-          isPressOrigin && "is-preview-origin",
-        )}
+        className={classNames("keyboard-key", `is-${key.group}`, key.accent && "is-accent-key")}
         style={style}
         // In effect mode the keyboard is a picture; only the per-key editor is interactive.
         aria-hidden={perKey ? undefined : true}
@@ -155,7 +100,7 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
         onFocus={() => perKey && setFocusedId(id)}
         onKeyDown={(event) => onKeyDown(event, id)}
         onClick={() => perKey && props.onKey(id)}
-        onPointerDown={() => !perKey && effect?.reactive && setPressedAt(position)}
+        onPointerDown={() => effect?.reactive && pressKey(id)}
         onPointerEnter={(event) => perKey && event.buttons === 1 && props.onPaintKey(id)}
         key={id}
       >
@@ -164,26 +109,24 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     );
   };
 
-  const railKeys = AK820_LIGHTING_KEYS.filter((key) => key.rail);
   const renderRail = (aboveScreen: boolean) =>
-    railKeys
-      .filter((key) => (key.rail?.y ?? 0) < SCREEN_ROW === aboveScreen)
-      .map((key) => renderKey(key, key.rail as Point));
+    AK820_LIGHTING_KEYS.filter(
+      (key, index) => key.rail && AK820_LED_POSITIONS[index].row < SCREEN_ROW === aboveScreen,
+    ).map(renderKey);
 
   return (
     <figure
-      className={`keyboard-preview ${frameClass}`}
-      style={frameStyle}
+      className={classNames("keyboard-preview", perKey && "is-per-key")}
       aria-label={label}
       data-keyboard-canvas="ak820"
     >
       <div className="keyboard-deck">
         <div className="keyboard-keys">
-          {AK820_KEY_ROWS.map((row, rowIndex) => (
+          {AK820_KEY_ROWS.map((row) => (
             <div className="keyboard-row" key={`keyboard-row-${row[0].label}`}>
               {row
                 .filter((key) => !key.rail)
-                .map((key, columnIndex) =>
+                .map((key) =>
                   key.id === undefined ? (
                     <span
                       className="keyboard-spacer"
@@ -192,7 +135,7 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
                       key={key.label}
                     />
                   ) : (
-                    renderKey(key as LitKey, keyCentre(rowIndex, row.indexOf(key)), columnIndex)
+                    renderKey(key as LitKey)
                   ),
                 )}
             </div>
@@ -214,4 +157,67 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
       </div>
     </figure>
   );
+}
+
+/**
+ * Draws an effect on the key buttons, frame by frame. Returns a function that
+ * tells effects which react to typing that a key was pressed.
+ */
+function useEffectPreview(
+  config: LightingConfig | null,
+  buttons: ReadonlyMap<number, HTMLButtonElement>,
+): (keyId: number) => void {
+  const animation = useRef<{ mode: LightingMode; startedAtMs: number; presses: KeyPress[] }>(null);
+  const drawRef = useRef<() => void>(null);
+
+  useEffect(() => {
+    if (!config) {
+      animation.current = null;
+      return;
+    }
+    // Changing a colour or level continues the animation; a new effect starts over.
+    if (animation.current?.mode !== config.mode) {
+      animation.current = { mode: config.mode, startedAtMs: performance.now(), presses: [] };
+    }
+    const current = animation.current;
+    const still =
+      config.mode === LightingMode.Off ||
+      config.mode === LightingMode.Static ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    const draw = () => {
+      const elapsedMs = performance.now() - current.startedAtMs;
+      current.presses = current.presses.filter(({ atMs }) => elapsedMs - atMs < PRESS_LIFETIME_MS);
+      const lights = still
+        ? previewLights(
+            config,
+            STILL_FRAME_MS,
+            current.presses.slice(-1).map((press) => ({ ...press, atMs: STILL_FRAME_MS })),
+          )
+        : previewLights(config, elapsedMs, current.presses);
+      lights.forEach(({ color, level }, index) => {
+        const style = buttons.get(AK820_LIGHTING_KEYS[index].id)?.style;
+        style?.setProperty("--key-light", rgbToHex(color));
+        style?.setProperty("--key-level", level.toFixed(2));
+      });
+    };
+    draw();
+    drawRef.current = draw;
+    if (still) return;
+
+    let frame = requestAnimationFrame(function drawNext() {
+      draw();
+      frame = requestAnimationFrame(drawNext);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [buttons, config]);
+
+  return (keyId) => {
+    const current = animation.current;
+    if (!current) return;
+    const index = AK820_LIGHTING_KEYS.findIndex((key) => key.id === keyId);
+    const atMs = performance.now() - current.startedAtMs;
+    current.presses.push({ ...AK820_LED_POSITIONS[index], atMs });
+    drawRef.current?.();
+  };
 }
