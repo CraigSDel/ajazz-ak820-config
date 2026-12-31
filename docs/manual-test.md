@@ -18,11 +18,13 @@ error, and the app reconnects by itself after the reload and the replug.
 1. Upload a square PNG.
 2. Upload a wide PNG and confirm the whole image remains visible with padding.
 3. Upload a short animated GIF or WebP.
-4. During a second animation upload, disconnect the cable and confirm the app
+4. Clear the images, add two different images one at a time, and send them.
+5. During a second animation upload, disconnect the cable and confirm the app
    reports failure and can reconnect.
 
-Pass: static images match the preview, animation timing is reasonable, and the
-app recovers after interruption. Transparent padding should appear black.
+Pass: static images match the preview, animation timing is reasonable,
+images added one at a time play in the order they were added, and the app
+recovers after interruption. Transparent padding should appear black.
 
 ## 3. Preset lighting canaries
 

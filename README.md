@@ -59,7 +59,8 @@ service, or AJAZZ desktop driver involved.
 - Upload PNG, JPEG, WebP, animated GIF, and animated WebP images, by choosing or
   dropping files. Images can be previewed before a keyboard is connected, and an
   upload can be cancelled before the keyboard saves it.
-- Upload ordered multi-image sequences.
+- Upload ordered multi-image sequences. Images can be added in several steps, and
+  cleared to start again.
 - Configure preset RGB effects, colour, brightness, speed, rainbow mode, and
   direction.
 - Preview lighting effects on an approximate keyboard layout.

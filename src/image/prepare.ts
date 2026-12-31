@@ -62,7 +62,8 @@ export async function prepareImages(selectedFiles: readonly File[]): Promise<Pre
     frames.push(...decoded.frames);
     delaysMs.push(...decoded.delaysMs);
     files.push({
-      id: `${file.name}-${file.size}-${file.lastModified}`,
+      // The same file can be selected twice.
+      id: `${files.length}-${file.name}-${file.size}-${file.lastModified}`,
       name: file.name,
       frameCount: decoded.frames.length,
     });

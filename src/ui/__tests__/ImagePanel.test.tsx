@@ -29,6 +29,20 @@ function dropFile(view: ReturnType<typeof renderPanel>, file: File): void {
   });
 }
 
+function pngFile(name: string): File {
+  return new File([pngBytes()], name, { type: "image/png" });
+}
+
+async function waitForStatus(view: ReturnType<typeof renderPanel>, text: string): Promise<void> {
+  await waitFor(() => expect(view.getByRole("status").textContent).toContain(text));
+}
+
+function selectedNames(view: ReturnType<typeof renderPanel>): (string | undefined)[] {
+  return view
+    .getAllByRole("listitem", { hidden: true })
+    .map((item) => item.querySelector("span")?.textContent ?? undefined);
+}
+
 /** Decoding an image needs real time, so call this once the image is ready. */
 async function upload(view: ReturnType<typeof renderPanel>): Promise<void> {
   vi.useFakeTimers();
@@ -55,7 +69,7 @@ describe("ImagePanel", () => {
     expect(ctrl.sent).toHaveLength(0);
   });
 
-  test("reprocesses the same file when it is chosen again", async () => {
+  test("adds the same file again when it is chosen twice", async () => {
     const ctrl = new MockDeviceController();
     const bytes = pngBytes();
     const view = renderPanel(ctrl);
@@ -72,7 +86,73 @@ describe("ImagePanel", () => {
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("1 image ready"));
     expect(input.value).toBe("");
     choose();
-    await waitFor(() => expect(view.getByRole("status").textContent).toContain("1 image ready"));
+    await waitFor(() => expect(view.getByRole("status").textContent).toContain("2 images ready"));
+  });
+
+  test("sends images added one at a time together, in order", async () => {
+    const ctrl = new MockDeviceController();
+    await ctrl.connect();
+    const view = renderPanel(ctrl);
+    dropFile(view, pngFile("one.png"));
+    await waitForStatus(view, "1 image ready");
+    dropFile(view, pngFile("two.png"));
+    await waitForStatus(view, "2 images ready (2 frames)");
+    expect(selectedNames(view)).toEqual(["one.png", "two.png"]);
+
+    await upload(view);
+
+    expect(view.getByRole("status").textContent).toBe("Uploaded");
+    const chunks = ctrl.sent.filter(({ kind }) => kind === "output");
+    // 256-byte header + 2 × 32768 pixel bytes → 17 chunks of 4096.
+    expect(chunks).toHaveLength(17);
+    // Two frames, each held for 500 ms in 2 ms units.
+    expect(Array.from(chunks[0]?.bytes.slice(0, 3) ?? [])).toEqual([2, 250, 250]);
+  });
+
+  test("adds a bundled image after the chosen images", async () => {
+    mockPresetFetch("java_duke.webp");
+    const view = renderPanel(new MockDeviceController());
+    dropFile(view, pngFile("one.png"));
+    await waitForStatus(view, "1 image ready");
+    fireEvent.click(view.getByRole("button", { name: "Java Duke" }));
+    await waitForStatus(view, "2 images ready");
+    expect(selectedNames(view)).toEqual(["one.png", "java_duke.webp"]);
+  });
+
+  test("keeps the earlier images ready when an added file fails", async () => {
+    const ctrl = new MockDeviceController();
+    await ctrl.connect();
+    const view = renderPanel(ctrl);
+    dropFile(view, pngFile("one.png"));
+    await waitForStatus(view, "1 image ready");
+    dropFile(view, new File(["not an image"], "notes.txt", { type: "text/plain" }));
+    await waitForStatus(view, "“notes.txt”: Unsupported image type");
+
+    expect(selectedNames(view)).toEqual(["one.png"]);
+    await upload(view);
+    expect(view.getByRole("status").textContent).toBe("Uploaded");
+  });
+
+  test("starts a new selection after the images are cleared", async () => {
+    const ctrl = new MockDeviceController();
+    await ctrl.connect();
+    const view = renderPanel(ctrl);
+    dropFile(view, pngFile("one.png"));
+    await waitForStatus(view, "1 image ready");
+    expect(view.getByText("Add images")).toBeTruthy();
+
+    fireEvent.click(view.getByRole("button", { name: "Clear images" }));
+    expect(view.queryAllByRole("listitem", { hidden: true })).toHaveLength(0);
+    expect(view.getByText("Choose images")).toBeTruthy();
+    const send = view.getByRole("button", { name: "Upload image to keyboard" });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    const canvas = view.getByLabelText("Keyboard display image preview") as HTMLCanvasElement;
+    const pixels = canvas.getContext("2d")?.getImageData(0, 0, 128, 128).data;
+    expect(pixels?.every((value) => value === 0)).toBe(true);
+
+    dropFile(view, pngFile("two.png"));
+    await waitForStatus(view, "1 image ready");
+    expect(selectedNames(view)).toEqual(["two.png"]);
   });
 
   test("names the file that could not be prepared in a multi-file selection", async () => {
@@ -144,7 +224,7 @@ describe("ImagePanel", () => {
     const ctrl = new MockDeviceController();
     await ctrl.connect();
     const view = renderPanel(ctrl);
-    dropFile(view, new File([pngBytes()], "sunset.png", { type: "image/png" }));
+    dropFile(view, pngFile("sunset.png"));
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("1 image ready"));
     vi.spyOn(ctrl, "waitForDataInputReport").mockImplementationOnce(async () => {
       fireEvent.click(view.getByRole("button", { name: "Cancel upload" }));
