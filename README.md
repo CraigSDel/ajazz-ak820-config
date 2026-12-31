@@ -221,10 +221,11 @@ Bug reports, protocol findings, tests, and focused pull requests are welcome.
 Before submitting code, run:
 
 ```bash
-npm run test:coverage
-npm run lint
-npm run build
+scripts/check.sh
 ```
+
+It runs the tests with coverage, the linter, a format check, and the production
+build. Full logs are in `.run/checks/`.
 
 Coverage includes all application TypeScript and TSX except test setup and the
 browser entry point. CI enforces minimum coverage of **70% statements**, **60%
