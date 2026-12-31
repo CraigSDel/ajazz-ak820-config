@@ -31,10 +31,10 @@ export const LightingMode = {
 export type LightingMode = (typeof LightingMode)[keyof typeof LightingMode];
 
 export const LightingDirection = {
-  Left: 0,
-  Down: 1,
+  Right: 0,
+  Left: 1,
   Up: 2,
-  Right: 3,
+  Down: 3,
 } as const;
 
 export type LightingDirection = (typeof LightingDirection)[keyof typeof LightingDirection];
@@ -69,22 +69,20 @@ const ModeDataOffset = {
   Brightness: 9,
   Speed: 10,
   Direction: 11,
-  /** Two-byte `0xAA55` end marker, stored little endian. */
+  /** Two-byte end marker, `AA 55`. */
   EndMarker: 14,
 } as const;
 
-/** Position of MODE_DATA in the packets `buildLightingPackets` returns. */
-export const MODE_DATA_PACKET_INDEX = 2;
-
 /**
- * START → MODE → MODE_DATA → FINISH (docs/protocol-notes.md, "RGB lighting
- * mode"). MODE_DATA's first byte is the mode itself.
+ * START → MODE → MODE_DATA → COMMIT → FINISH (docs/protocol-notes.md, "RGB
+ * lighting mode"). MODE_DATA's first byte is the mode itself.
  */
 export function buildLightingPackets(config: LightingConfig): Packet[] {
   return [
     commandPacket(Command.Start, { flag: 1 }),
     commandPacket(Command.Mode, { flag: 1 }),
     buildLightingDataPacket(config),
+    commandPacket(Command.Save),
     commandPacket(Command.Finish, { flag: 1 }),
   ];
 }
@@ -107,8 +105,8 @@ export function buildLightingDataPacket(config: LightingConfig): Packet {
   packet[ModeDataOffset.Brightness] = off ? 0 : config.brightness;
   packet[ModeDataOffset.Speed] = off ? 0 : config.speed;
   packet[ModeDataOffset.Direction] = config.direction;
-  packet[ModeDataOffset.EndMarker] = 0x55;
-  packet[ModeDataOffset.EndMarker + 1] = 0xaa;
+  packet[ModeDataOffset.EndMarker] = 0xaa;
+  packet[ModeDataOffset.EndMarker + 1] = 0x55;
   return packet;
 }
 
@@ -135,8 +133,8 @@ function validateLevel(name: string, value: number): void {
 function validateDirection(direction: LightingDirection): void {
   if (
     !Number.isInteger(direction) ||
-    direction < LightingDirection.Left ||
-    direction > LightingDirection.Right
+    direction < LightingDirection.Right ||
+    direction > LightingDirection.Down
   ) {
     throw new Error(`buildLightingDataPacket: invalid lighting direction ${direction}`);
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useDeviceSession } from "../device/DeviceSession";
+import { DeviceFailure } from "../device/errors";
 import { hexToRgb } from "../lighting/color";
 import { applyCustomLighting } from "../lighting/custom";
 import { CUSTOM_LED_COUNT } from "../protocol/constants";
@@ -13,12 +14,14 @@ const CUSTOM_REFRESH_INTERVAL_MS = 100;
 const emptyColors = () => Array.from({ length: CUSTOM_LED_COUNT }, () => ({ ...BLACK }));
 
 export function useCustomLightingEditor(active = true) {
-  const { connected, activeOperation, runOperation } = useDeviceSession();
+  const { controller, connected, activeOperation, runOperation } = useDeviceSession();
   const [colors, setColors] = useState<RGBColor[]>(emptyColors);
   const [paintColor, setPaintColor] = useState("#ff0000");
   const [status, setStatus] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const colorsRef = useRef(colors);
+  const streamingRef = useRef(streaming);
+  streamingRef.current = streaming;
   const lastTransferStartedAt = useRef<number | null>(null);
   colorsRef.current = colors;
   const available = connected;
@@ -30,6 +33,19 @@ export function useCustomLightingEditor(active = true) {
   useEffect(() => {
     if (!active) setStreaming(false);
   }, [active]);
+
+  // A reconnect must not restart live RGB. Listening to the drop itself also
+  // catches one that is over before the next render.
+  useEffect(
+    () =>
+      controller.onDisconnect(() => {
+        setStreaming(false);
+        if (streamingRef.current) {
+          setStatus(new DeviceFailure({ kind: "device-disconnected" }).message);
+        }
+      }),
+    [controller],
+  );
 
   useEffect(() => {
     if (!active || !streaming || !available) return;

@@ -4,7 +4,12 @@ export type SentPacket = { kind: "feature" | "output"; bytes: Uint8Array };
 
 export interface DeviceController {
   isConnected(): boolean;
+  /** Connect to the granted keyboard, showing the browser's picker if needed. */
   connect(): Promise<void>;
+  /** Open the granted keyboard without the picker. False when there is none. */
+  reconnect(): Promise<boolean>;
+  /** Called when an interface of a granted keyboard appears. */
+  onAvailable(handler: () => void): () => void;
   disconnect(): Promise<void>;
   /** Send a 64-byte control packet as feature report 0. */
   sendFeatureReport(packet: Packet): Promise<void>;

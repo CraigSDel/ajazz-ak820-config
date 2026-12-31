@@ -56,6 +56,19 @@ describe("Configurator workspace", () => {
     expect(view.queryByRole("button", { name: /Testing:/ })).toBeNull();
   });
 
+  test("connects a granted keyboard on load without sending anything", async () => {
+    const controller = new MockDeviceController({ granted: true });
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <Configurator />
+      </DeviceSessionProvider>,
+    );
+
+    expect(await view.findByRole("button", { name: /Keyboard connected/ })).toBeTruthy();
+    expect(controller.sent).toHaveLength(0);
+    expect(controller.featureReads).toBe(0);
+  });
+
   test("connection summary is a shortcut to device settings", () => {
     const view = renderConfigurator();
 

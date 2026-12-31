@@ -6,6 +6,9 @@ import { LightingPanel } from "../LightingPanel";
 
 afterEach(cleanup);
 
+/** One Apply takes about 1.3 s: two passes with the vendor's delays. */
+const APPLY_WAIT = { timeout: 3000 };
+
 async function renderPanel(controller = new MockDeviceController()) {
   await controller.connect();
   const view = render(
@@ -183,8 +186,8 @@ describe("LightingPanel", () => {
     fireEvent.click(getByRole("button", { name: "Apply to keyboard" }));
     expect((getByRole("button", { name: "Applying…" }) as HTMLButtonElement).disabled).toBe(true);
     expect(queryByRole("status")).toBeNull();
-    await waitFor(() => expect(controller.sent).toHaveLength(4));
-    await waitFor(() => expect(getByText(/Lighting applied/)).toBeTruthy());
+    await waitFor(() => expect(controller.sent).toHaveLength(5));
+    await waitFor(() => expect(getByText(/Lighting applied/)).toBeTruthy(), APPLY_WAIT);
   });
 
   test("displays a lighting transfer failure", async () => {
@@ -196,10 +199,31 @@ describe("LightingPanel", () => {
     );
   });
 
+  test("previews only effects with a direction as reversed", async () => {
+    const view = await renderPanel();
+    const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
+    expect(preview.classList.contains("is-reversed")).toBe(false);
+    selectEffect(view, "Rolling");
+    expect(preview.classList.contains("is-reversed")).toBe(true);
+  });
+
+  test("does not report success or remember lighting when COMMIT fails", async () => {
+    localStorage.clear();
+    const view = await renderPanel(new MockDeviceController({ failSendAt: 4 }));
+    fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
+    await waitFor(
+      () => expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/),
+      APPLY_WAIT,
+    );
+    expect(view.queryByText(/Lighting applied/)).toBeNull();
+    expect(view.getByText("Not sent")).toBeTruthy();
+    expect(localStorage.length).toBe(0);
+  });
+
   test("marks changes as applied while allowing the same effect to be reapplied", async () => {
     const { controller, ...view } = await renderPanel();
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(view.getByText(/Lighting applied/)).toBeTruthy());
+    await waitFor(() => expect(view.getByText(/Lighting applied/)).toBeTruthy(), APPLY_WAIT);
 
     const reapply = view.getByRole("button", {
       name: "Reapply to keyboard",
@@ -209,8 +233,9 @@ describe("LightingPanel", () => {
     expect(reapply.disabled).toBe(false);
     fireEvent.click(reapply);
     expect(view.getByRole("button", { name: "Applying…" })).toBeTruthy();
-    await waitFor(() =>
-      expect(view.getByRole("button", { name: "Reapply to keyboard" })).toBeTruthy(),
+    await waitFor(
+      () => expect(view.getByRole("button", { name: "Reapply to keyboard" })).toBeTruthy(),
+      APPLY_WAIT,
     );
     expect(controller.sent).toHaveLength(reportsPerWrite * 2);
 
@@ -239,7 +264,10 @@ describe("LightingPanel", () => {
     const first = await renderPanel();
     fireEvent.input(first.getByLabelText("Lighting color"), { target: { value: "#123456" } });
     fireEvent.click(first.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(first.getByText(/Lighting applied · Static/)).toBeTruthy());
+    await waitFor(
+      () => expect(first.getByText(/Lighting applied · Static/)).toBeTruthy(),
+      APPLY_WAIT,
+    );
     first.unmount();
 
     const view = await renderPanel();
@@ -258,14 +286,14 @@ describe("LightingPanel effect switching", () => {
   test("does not carry a direction chosen for one effect into another", async () => {
     const { controller, ...view } = await renderPanel();
     selectEffect(view, "Rolling");
-    fireEvent.change(view.getByLabelText("Direction"), { target: { value: "3" } });
+    fireEvent.change(view.getByLabelText("Direction"), { target: { value: "1" } });
     selectEffect(view, "Falling");
     expect(view.getByLabelText(/Virtual AK820 Pro lighting preview/).className).not.toContain(
       "is-reversed",
     );
 
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(controller.sent).toHaveLength(8));
+    await waitFor(() => expect(controller.sent).toHaveLength(10), APPLY_WAIT);
     expect(controller.sent[2].bytes[11]).toBe(0); // direction offset
   });
 });

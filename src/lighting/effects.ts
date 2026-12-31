@@ -45,8 +45,8 @@ export type LightingEffect = {
 
 const NONE = [] as const;
 const HORIZONTAL = [
-  [LightingDirection.Left, "Left"],
   [LightingDirection.Right, "Right"],
+  [LightingDirection.Left, "Left"],
 ] as const;
 const VERTICAL = [
   [LightingDirection.Up, "Up"],
@@ -280,6 +280,6 @@ export function configForEffect(config: LightingConfig): LightingConfig {
     rainbow: effect.supportsPalette && config.rainbow,
     direction: directions.includes(config.direction)
       ? config.direction
-      : (directions[0] ?? LightingDirection.Left),
+      : (directions[0] ?? LightingDirection.Right),
   };
 }

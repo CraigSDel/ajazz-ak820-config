@@ -7,12 +7,7 @@ import {
   buildImageSavePacket,
   buildImageStartPacket,
 } from "./protocol/image";
-import {
-  buildLightingPackets,
-  type LightingConfig,
-  LightingMode,
-  MODE_DATA_PACKET_INDEX,
-} from "./protocol/lighting";
+import { buildLightingPackets, type LightingConfig } from "./protocol/lighting";
 import { buildLightingSleepPackets, type LightingSleepTime } from "./protocol/lighting-sleep";
 import { isCommandPacket } from "./protocol/packet";
 import { buildTimeSyncPackets } from "./protocol/time";
@@ -26,17 +21,9 @@ type ProgressCallback = (fraction: number) => void;
 const INTER_PACKET_DELAY_MS = 50;
 const POST_SAVE_DELAY_MS = 100;
 const LIGHTING_RETRY_DELAY_MS = 150;
+// The vendor driver leaves about 75 ms between MODE_DATA and COMMIT.
+const LIGHTING_COMMIT_DELAY_MS = 75;
 const CHUNK_ACK_TIMEOUT_MS = 300;
-// Capture-derived implementations acknowledge every MODE_DATA report. Physical
-// WebHID sweeps show that this firmware needs that handshake only for this
-// subset; reading after other mode reports can prevent them from committing.
-const MODE_DATA_HANDSHAKE_MODES: ReadonlySet<LightingMode> = new Set([
-  LightingMode.Glittering,
-  LightingMode.Breath,
-  LightingMode.Outward,
-  LightingMode.Rolling,
-  LightingMode.Explode,
-]);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -93,23 +80,28 @@ export async function setLighting(
   controller: DeviceTransport,
   config: LightingConfig,
 ): Promise<void> {
-  // Built-in effects use the captured four-packet feature transaction. The
+  // Built-in effects use the captured five-packet feature transaction. The
   // optional 0xFF67 command interface is reserved for custom per-key RGB; its
   // generic SET-effect command can acknowledge modes that remain dark.
   const packets = buildLightingPackets(config);
+  // Told apart by identity: Glittering's MODE_DATA starts with 0x04, as a
+  // command packet does.
+  const modeData = packets[2];
 
-  // Hardware testing found that the keyboard sometimes acknowledges the first
-  // transaction without committing it. Repeating the complete transaction is
+  // Hardware testing, before COMMIT was sent, found that the keyboard sometimes
+  // acknowledges the first transaction without committing it. Repeating the complete transaction is
   // the reliable equivalent of the previously required second Apply click.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0) await sleep(LIGHTING_RETRY_DELAY_MS);
-    for (const [index, packet] of packets.entries()) {
+    for (const packet of packets) {
       await controller.sendFeatureReport(packet);
-      const isModeData = index === MODE_DATA_PACKET_INDEX;
-      const needsHandshake = isModeData
-        ? MODE_DATA_HANDSHAKE_MODES.has(config.mode)
-        : isCommandPacket(packet);
-      if (needsHandshake) await controller.receiveFeatureReport();
+      if (packet === modeData) {
+        await sleep(LIGHTING_COMMIT_DELAY_MS);
+        continue;
+      }
+      // The vendor driver waits before reading the reply, not only after it.
+      await sleep(INTER_PACKET_DELAY_MS);
+      await controller.receiveFeatureReport();
       await sleep(INTER_PACKET_DELAY_MS);
     }
     await sleep(POST_SAVE_DELAY_MS);

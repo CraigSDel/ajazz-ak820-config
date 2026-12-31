@@ -73,7 +73,7 @@ describe("configForEffect", () => {
     // Spectrum Cycle has a fixed palette and no direction control.
     expect(configForEffect({ ...base, mode: LightingMode.SpectrumCycle })).toMatchObject({
       rainbow: false,
-      direction: LightingDirection.Left,
+      direction: LightingDirection.Right,
     });
   });
 

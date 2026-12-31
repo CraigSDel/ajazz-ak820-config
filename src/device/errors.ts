@@ -1,6 +1,8 @@
 export type DeviceError =
   | { kind: "unsupported-browser" }
   | { kind: "no-device-selected" }
+  | { kind: "interfaces-missing" }
+  | { kind: "open-failed"; cause: unknown }
   | { kind: "device-disconnected" }
   | { kind: "operation-in-progress"; operation: string }
   | { kind: "transfer-failed"; command: number; cause: unknown }
@@ -23,6 +25,10 @@ function describe(e: DeviceError): string {
       return "WebHID is not supported in this browser. Use Chrome or Edge.";
     case "no-device-selected":
       return "No device selected. Click Connect and pick your AK820 Pro.";
+    case "interfaces-missing":
+      return "The keyboard's settings interfaces were not found. Set the mode switch to wired, reconnect the USB-C cable, then try again.";
+    case "open-failed":
+      return "The browser could not open the keyboard. Close other keyboard software and tabs that use it, then try again.";
     case "device-disconnected":
       return "Keyboard was disconnected.";
     case "operation-in-progress":

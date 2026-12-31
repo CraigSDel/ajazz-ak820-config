@@ -31,6 +31,9 @@ export type DeviceSessionValue = {
   connected: boolean;
   lastResponseAt: Date | null;
   activeOperation: DeviceOperationName | null;
+  /** Why the last connection attempt or disconnect failed. */
+  connectionError: unknown;
+  /** Never rejects: a failure is reported in `connectionError`. */
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   runOperation<T>(
@@ -66,6 +69,8 @@ export function DeviceSessionProvider({
   const activeRef = useRef<ActiveOperation | null>(null);
   const nextOperationId = useRef(0);
   const generation = useRef(0);
+  const [connectionError, setConnectionError] = useState<unknown>(null);
+  const disconnectedByUser = useRef(false);
 
   const clearForDisconnect = useCallback(() => {
     generation.current += 1;
@@ -88,13 +93,48 @@ export function DeviceSessionProvider({
     return () => window.removeEventListener("beforeunload", warn);
   }, [activeOperation]);
 
+  // Reconnect a known keyboard after a page load, replug or dropped connection.
+  useEffect(() => {
+    let mounted = true;
+    const reconnect = async () => {
+      if (disconnectedByUser.current) return;
+      try {
+        const reconnected = await controller.reconnect();
+        if (!mounted || !reconnected) return;
+        setConnectionError(null);
+        setConnected(controller.isConnected());
+      } catch (error) {
+        if (mounted) setConnectionError(error);
+      }
+    };
+    const unsubscribe = controller.onAvailable(() => void reconnect());
+    void reconnect();
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, [controller]);
+
   const connect = useCallback(async () => {
-    await controller.connect();
+    disconnectedByUser.current = false;
+    setConnectionError(null);
+    try {
+      await controller.connect();
+    } catch (error) {
+      // An automatic reconnect may have succeeded while the picker was open.
+      if (!controller.isConnected()) setConnectionError(error);
+    }
     setConnected(controller.isConnected());
   }, [controller]);
 
   const disconnect = useCallback(async () => {
-    await controller.disconnect();
+    disconnectedByUser.current = true;
+    setConnectionError(null);
+    try {
+      await controller.disconnect();
+    } catch (error) {
+      setConnectionError(error);
+    }
     clearForDisconnect();
   }, [controller, clearForDisconnect]);
 
@@ -190,11 +230,21 @@ export function DeviceSessionProvider({
       connected,
       lastResponseAt,
       activeOperation,
+      connectionError,
       connect,
       disconnect,
       runOperation,
     }),
-    [controller, connected, lastResponseAt, activeOperation, connect, disconnect, runOperation],
+    [
+      controller,
+      connected,
+      lastResponseAt,
+      activeOperation,
+      connectionError,
+      connect,
+      disconnect,
+      runOperation,
+    ],
   );
 
   return <DeviceSessionContext.Provider value={value}>{children}</DeviceSessionContext.Provider>;

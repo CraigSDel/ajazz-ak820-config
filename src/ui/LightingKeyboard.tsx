@@ -75,8 +75,10 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
   const cycleSeconds = previewCycleSeconds(config?.speed);
   // The multicolour effects have no accent colour to show on the yellow keys.
   const accentKeysDimmed = effect?.animationId === "bloom" || effect?.animationId === "spectrum";
+  // Effects without a direction send 0, which is also Right.
   const reversed =
-    config?.direction === LightingDirection.Right || config?.direction === LightingDirection.Down;
+    Boolean(effect?.directions.length) &&
+    (config?.direction === LightingDirection.Right || config?.direction === LightingDirection.Down);
 
   const frameClass = perKey
     ? "is-per-key"

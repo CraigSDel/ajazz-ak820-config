@@ -8,9 +8,10 @@ Chromium browser. Do not test through Bluetooth or the 2.4 GHz receiver.
 1. Connect the keyboard from the Device workspace.
 2. Confirm the UI reports **Keyboard connected**.
 3. Click **Sync now** and check the TFT clock.
+4. Reload the page, then unplug and replug the cable.
 
-Pass: connection succeeds and the clock updates without a disconnect or transfer
-error.
+Pass: connection succeeds, the clock updates without a disconnect or transfer
+error, and the app reconnects by itself after the reload and the replug.
 
 ## 2. TFT images
 
@@ -62,8 +63,8 @@ its presentation metadata. An accepted command alone is not a pass.
 1. Apply Scrolling with Up, then Down.
 2. Apply Rolling with Left, then Right.
 
-Pass: movement matches each label. Record reversed Up/Down values before
-changing the mapping because references disagree.
+Pass: movement matches each label. Record any that does not before changing the
+mapping.
 
 ## 6. Sleep
 

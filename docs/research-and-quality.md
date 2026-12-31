@@ -49,7 +49,9 @@ There are currently two incompatible bodies of evidence:
 1. This repository's target keyboard accepted a four-feature-report lighting
    transaction on its control interface. Effects 1–19 were physically checked
    on 2026-07-27. The firmware sometimes required the complete transaction to be
-   repeated before it committed.
+   repeated before it committed. The app now sends the five-report form with
+   COMMIT from other AK820 Pro projects, which awaits our hardware check
+   ([protocol notes](protocol-notes.md#rgb-lighting-mode)).
 2. A separate firmware-1.07/macOS investigation derived the official web-driver
    framing: 64-byte output reports beginning with `0xAA`, commands `0x23` for a
    16-byte effect payload and `0x24` for a 512-byte per-key table. It reports

@@ -10,33 +10,25 @@ share this protocol.
 
 ## Preset transaction
 
-Every preset uses four 64-byte feature reports on the control interface:
+Every preset uses five 64-byte feature reports on the control interface:
 
 1. START (`0x04 0x18`)
 2. MODE_PREAMBLE (`0x04 0x13`)
-3. MODE_DATA (the first byte is the requested mode)
-4. FINISH (`0x04 0xf0`)
+3. MODE_DATA (the first byte is the requested mode, ending `AA 55`)
+4. COMMIT (`0x04 0x02`)
+5. FINISH (`0x04 0xf0`)
 
-Send the complete four-report transaction twice with a short settling delay.
-Physical testing showed that the firmware sometimes acknowledged the first
-transaction without committing it; manually clicking Apply twice made the
-effect work. The automatic repeat makes that workaround deterministic.
+This is **reference evidence, awaiting our hardware check**; the sources are in
+[protocol notes](../protocol-notes.md#rgb-lighting-mode). Read a best-effort
+feature acknowledgement after the four command packets, never after MODE_DATA.
 
-Perform a best-effort feature acknowledgement after START, MODE_PREAMBLE, and
-FINISH. MODE_DATA needs a firmware-specific policy: the capture-derived hidapi
-implementations acknowledge every mode packet, but WebHID hardware sweeps show
-that doing so globally can prevent other effects from committing. A full wired
-sweep found that modes 7, 9, 11, and 13 retained the previous effect without the
-read; mode 4 was already acknowledged because its numeric ID matched the control
-report ID. The WebHID path therefore acknowledges MODE_DATA only for modes 4, 7,
-9, 11, and 13.
+Send the complete five-report transaction twice with a short settling delay.
+With the earlier transaction, which had no COMMIT, the firmware sometimes
+acknowledged the first send without committing it. The repeat stays until the
+[manual test](../manual-test.md) passes.
 
-The corrected transaction was physically swept on 2026-07-27. Effects 1–19 all
-worked. Modes 7, 9, 11, and 13, which had retained the previous effect without
-their MODE_DATA read, passed with the scoped handshake. Modes 4, 8, and 13 were
-also explicitly reapplied during the run and continued to work; mode 13 passed
-after two reapplications. Off was reapplied once but was not assigned a visual
-result, so it remains unverified rather than failed.
+The 2026-07-27 wired sweep (effects 1–19 passed, Off not graded) was of the
+earlier transaction, so it does not verify this one.
 
 Preset brightness and speed are levels 1–5. The frontend selection `Off` is
 transmitted with its raw report ID 0 and both levels 0. Effects 1–19 are also
@@ -61,15 +53,14 @@ separate:
   capabilities are replaceable presentation metadata.
 - `configForEffect` clears settings the selected effect has no control for
   (palette, direction), so a hidden choice never reaches the preview or the
-  packet. Unused values fall back to palette off and direction 0, the values
-  used in the 2026-07-27 hardware sweep.
+  packet. Unused values fall back to palette off and direction 0.
 - A renamed or corrected animation must never change its `protocolId`.
 
 The AK820 Pro manual confirms 20 cyclic lighting effects and controls for
 colour, direction, brightness, and speed. The current OEM web-driver table
 maps effects 1–19 to the same raw IDs and capabilities as the captured
 implementations. Physical observations on USB `0x0c45:0x8009` remain
-authoritative where sources disagree, notably direction encoding.
+authoritative where sources disagree.
 
 | Protocol selection | Provisional frontend interpretation |
 |---|---|
@@ -103,8 +94,8 @@ until equivalent AK820 Pro captures establish those transactions. The firmware
 resumes its stored preset after a single table. The app uses a deadline-based
 100 ms start-to-start refresh, leaving margin below the OEM driver's observed
 approximately 130 ms retransmission cadence without adding transfer time to the
-refresh period. Streaming stops when the user leaves the Per-key panel or
-presses Stop.
+refresh period. Streaming stops when the user leaves the Per-key panel,
+presses Stop, or the keyboard disconnects; a reconnect does not restart it.
 
 ## Sleep
 
@@ -133,8 +124,6 @@ implementations are not mixed.
 ## Lessons retained
 
 - A successful HID acknowledgement does not prove visible lighting.
-- Use the hardware-verified, mode-scoped MODE_DATA acknowledgement set in
-  WebHID; neither acknowledging every mode nor acknowledging none is reliable.
 - Keep preset and experimental custom-RGB transports separate.
 - Do not expose level 6 for presets; the hardware feature packet supports 0–5.
 - Keep protocol identity neutral; human names and previews are firmware-specific
@@ -161,14 +150,15 @@ keyboard):
 - Uploads of up to 255 frames (about 8 MB) are allowed by the header; confirm
   the AK820 Pro's flash accepts the largest upload.
 
-- Record a visual result for Off; effects 1–19 passed the corrected transaction
-  sweep on 2026-07-27.
+- Run the [manual test plan](../manual-test.md) sections 1 and 3–5 on the
+  five-report transaction: connection with reload and replug, the canaries, all
+  20 effects including Off, and all four directions.
 - Record detailed motion and palette observations where the approximate preview
   still needs confirmation.
 - Record fixed-camera video at speed levels 1, 3, and 5, every available direction,
   single and multicolor palettes, and several key presses for reactive modes. Use
   those recordings to set profile timing and motion before marking one calibrated.
-- Confirm Up/Down direction and mode 19's visible behavior.
+- Confirm mode 19's visible behavior.
 - Confirm persistence across reconnect and power cycle.
 - Confirm sleep timing and wake behavior.
 - Validate per-key mapping and restore on `0x8009`, including ANSI/ISO differences.
