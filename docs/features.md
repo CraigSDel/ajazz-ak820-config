@@ -21,6 +21,8 @@ Chromium browser. It remains local-only and communicates through WebHID.
   export, including logged per-effect RGB reapplications. Hidden by default;
   set `VITE_SHOW_HARDWARE_TESTING=true` to show it. It writes only on request.
 - Responsive and keyboard-accessible UI.
+- View-only use in browsers without WebHID, such as on phones, with a notice that
+  connecting needs Chrome or Edge on a computer.
 
 ## Hardware validation still required
 

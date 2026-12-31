@@ -1,7 +1,7 @@
 import type { ComponentType } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { DeviceSessionProvider, useDeviceSession } from "./device/DeviceSession";
-import { WebHIDDeviceController } from "./device/webhid-controller";
+import { isWebHidSupported, WebHIDDeviceController } from "./device/webhid-controller";
 import { ConnectPanel } from "./ui/ConnectPanel";
 import { ImagePanel } from "./ui/ImagePanel";
 import { LightingPanel } from "./ui/LightingPanel";
@@ -9,13 +9,11 @@ import { TimeSyncPanel } from "./ui/TimeSyncPanel";
 import { UnsupportedBrowser } from "./ui/UnsupportedBrowser";
 
 export default function App() {
-  const supported = useMemo(() => typeof navigator !== "undefined" && "hid" in navigator, []);
   const [controller] = useState(() => new WebHIDDeviceController());
-
-  if (!supported) return <UnsupportedBrowser />;
 
   return (
     <DeviceSessionProvider controller={controller}>
+      {!isWebHidSupported() && <UnsupportedBrowser />}
       <Configurator />
     </DeviceSessionProvider>
   );

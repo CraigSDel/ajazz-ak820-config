@@ -22,7 +22,7 @@ export class DeviceFailure extends Error {
 function describe(e: DeviceError): string {
   switch (e.kind) {
     case "unsupported-browser":
-      return "WebHID is not supported in this browser. Use Chrome or Edge.";
+      return "This browser cannot connect to the keyboard. Open this page in Chrome or Edge on a computer.";
     case "no-device-selected":
       return "No device selected. Click Connect and pick your AK820 Pro.";
     case "interfaces-missing":
