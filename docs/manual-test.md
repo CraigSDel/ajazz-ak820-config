@@ -98,6 +98,33 @@ the panel restores the firmware's previous lighting mode.
 Pass: operations never overlap, the active operation clears after failure, and
 reconnection works.
 
+## 9. Layout
+
+With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
+1440 px wide, and at 200% zoom.
+
+1. Confirm the header shows the tabs and the connection text, with the tabs on
+   a second row at 620 px and below.
+2. Scroll Lighting in both modes and confirm Apply stays visible while the
+   controls scroll.
+3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
+   effect controls otherwise. Confirm the Device cards sit side by side only
+   above 1024 px.
+4. Tab through every control, and open the effect list near the bottom of the
+   screen.
+5. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
+   forwards and backwards through every control again. To make Apply fail,
+   connect the keyboard and unplug it while the transfer runs, or use a browser
+   stub; skip this step if you cannot.
+
+Pass: the page never scrolls sideways, nothing sticky covers a focused control,
+and the effect list appears above the Apply bar.
+
+With the keyboard connected, apply one effect, a sleep timeout, a per-key
+layout (then Stop), one image and a clock sync.
+
+Pass: each result appears next to its button.
+
 ## Known boundary
 
 Preset lighting uses the AK820 Pro feature-report transaction. Per-key RGB is a

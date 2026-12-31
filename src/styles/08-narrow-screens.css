@@ -7,31 +7,38 @@
     padding-bottom: calc(2rem + env(safe-area-inset-bottom));
   }
 
+  html {
+    scroll-padding-top: 7rem;
+  }
+
+  /* The tabs form the header's second row. */
+  .app-header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.65rem;
+  }
+
+  .connection-pill {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
   .workspace-nav {
-    position: sticky;
-    top: 3.25rem;
-    right: auto;
-    bottom: auto;
-    left: auto;
     display: grid;
-    width: 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 0.15rem;
-    padding: 0.35rem;
-    border: 0;
-    border-bottom: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 0;
-    background: rgb(24 24 26 / 94%);
   }
 
   .workspace-nav button {
     display: grid;
     min-width: 0;
-    min-height: 3.75rem;
+    min-height: 3rem;
     place-items: center;
     align-content: center;
     gap: 0.2rem;
-    padding: 0.35rem 0.15rem;
+    padding: 0.25rem 0.15rem;
     border-radius: 12px;
   }
 
@@ -45,14 +52,9 @@
 
   .workspace-nav-icon {
     display: block;
-    grid-row: auto;
-    width: 1.15rem;
-    height: 1.15rem;
-    margin: 0;
   }
 
   .workspace-nav strong {
-    grid-column: auto;
     max-width: 100%;
     overflow: hidden;
     font-size: 0.68rem;
@@ -98,6 +100,11 @@
 }
 
 @media (max-width: 359px) {
+  /* Keeps the product name to two lines beside the connection text. */
+  .brand-mark {
+    display: none;
+  }
+
   .keyboard-preview:not(.is-per-key) .keyboard-deck,
   .keyboard-preview:not(.is-per-key) > p {
     zoom: 1;

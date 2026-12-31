@@ -88,6 +88,19 @@ describe("CustomLightingEditor", () => {
     expect(getByRole("button", { name: "Stop live RGB" })).toBeTruthy();
   });
 
+  test("reports the result beside the Apply button", async () => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+
+    const status = view.getByRole("status");
+    expect(status.textContent).toContain("Live custom RGB active");
+    expect(
+      status.parentElement?.contains(view.getByRole("button", { name: "Stop live RGB" })),
+    ).toBe(true);
+  });
+
   test("keeps streaming while live RGB is active", async () => {
     vi.useFakeTimers();
     const { controller, getByRole } = await renderEditor();

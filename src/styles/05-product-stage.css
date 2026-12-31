@@ -39,181 +39,10 @@ body {
     radial-gradient(circle at 50% 24rem, rgb(36 72 112 / 16%), transparent 32rem), var(--stage);
 }
 
-.app {
-  width: 100%;
-  max-width: none;
-  padding: 0 0 3rem;
-}
-
-.app-header {
-  position: sticky;
-  z-index: 60;
-  top: 0;
-  width: 100%;
-  min-height: 3.25rem;
-  margin: 0;
-  padding: 0.45rem max(1.25rem, calc((100vw - 1200px) / 2));
-  border: 0;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 0;
-  background: rgb(0 0 0 / 78%);
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
-}
-
-.brand-lockup {
-  gap: 0.6rem;
-}
-
-.brand-mark {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 9px;
-  background: linear-gradient(145deg, #198cff, #0064d6);
-  box-shadow: inset 0 1px rgb(255 255 255 / 32%);
-}
-
-.brand-mark svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.brand-lockup .eyebrow {
-  display: none;
-}
-
-.app-header h1 {
-  font-size: 0.98rem;
-  font-weight: 620;
-  letter-spacing: -0.016em;
-}
-
-.connection-pill {
-  min-height: 1.9rem;
-  padding: 0.25rem 0.7rem;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 9%);
-  color: var(--stage-secondary);
-  font-size: 0.74rem;
-}
-
-.app-shell {
-  display: block;
-  width: 100%;
-}
-
-.workspace-nav {
-  position: sticky;
-  z-index: 50;
-  top: 3.25rem;
-  display: flex;
-  width: 100%;
-  justify-content: center;
-  gap: 1.75rem;
-  padding: 0.72rem 1.25rem;
-  border: 0;
-  border-bottom: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0;
-  background: rgb(12 12 12 / 78%);
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
-}
-
-.workspace-nav button {
-  position: relative;
-  display: inline-flex;
-  width: auto;
-  min-height: 1.8rem;
-  grid-template-columns: none;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--stage-secondary);
-}
-
-.workspace-nav button::after {
-  position: absolute;
-  right: 0;
-  bottom: -0.74rem;
-  left: 0;
-  height: 2px;
-  border-radius: 999px;
-  background: transparent;
-  content: "";
-}
-
-.workspace-nav button:hover:not(:disabled) {
-  background: transparent;
-  color: var(--stage-text);
-}
-
-.workspace-nav button.is-active {
-  background: transparent;
-  box-shadow: none;
-  color: var(--stage-text);
-}
-
-.workspace-nav button.is-active::after {
-  background: var(--stage-tint);
-}
-
-.workspace-nav-icon {
-  display: none;
-}
-
-.workspace-nav strong {
-  grid-column: auto;
-  font-size: 0.77rem;
-  font-weight: 520;
-}
-
-.workspace-nav small {
-  display: none;
-}
-
-.workspace {
-  width: 100%;
-}
-
-.workspace-heading {
-  margin: 0 auto;
-}
-
-.workspace-kicker {
-  margin: 0 0 0.75rem;
-  color: var(--stage-tint);
-  font-size: 1rem;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-}
-
-.workspace-heading h2 {
-  margin: 0;
-  color: var(--stage-text);
-  font-weight: 700;
-}
-
-.workspace-heading > p:last-child {
-  display: block;
-  color: var(--stage-secondary);
-}
-
 .panel {
   border: 0;
   background: transparent;
   box-shadow: none;
-}
-
-.lighting-panel {
-  position: relative;
-  gap: 1.25rem;
 }
 
 .lighting-panel::before {
@@ -229,16 +58,6 @@ body {
   filter: blur(12px);
   transform: translateX(-50%);
   pointer-events: none;
-}
-
-.lighting-page-toolbar {
-  justify-content: center;
-  padding: 0;
-  border: 0;
-}
-
-.lighting-page-toolbar > div {
-  display: none;
 }
 
 .lighting-mode-switch {
@@ -262,8 +81,6 @@ body {
 }
 
 .keyboard-preview {
-  width: min(100%, 1120px);
-  margin: 1.5rem auto 0;
   padding: clamp(0.75rem, 1.8vw, 1.35rem);
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 26px;
@@ -276,21 +93,9 @@ body {
 }
 
 .keyboard-context {
-  max-width: 48rem;
-  margin: 1.4rem auto 3.5rem;
   color: var(--stage-tertiary);
   font-size: 0.76rem;
   letter-spacing: 0.01em;
-}
-
-.lighting-editor,
-.custom-lighting {
-  width: min(100%, 1000px);
-  margin-inline: auto;
-}
-
-.lighting-editor {
-  gap: 1.25rem;
 }
 
 .settings-card,
@@ -373,11 +178,6 @@ textarea {
   color: var(--stage-tint);
 }
 
-.lighting-apply-bar {
-  margin-top: 0.25rem;
-  padding-top: 1.25rem;
-}
-
 .sleep-section > button {
   border-radius: 999px;
 }
@@ -453,52 +253,13 @@ textarea {
   color: var(--stage-secondary);
 }
 
-@media (max-width: 880px) {
-  .workspace-content {
-    padding-inline: 1rem;
-  }
-
-  .device-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 620px) {
-  .app {
-    padding: 0 0 calc(5.5rem + env(safe-area-inset-bottom));
-  }
-
-  .workspace-nav {
-    z-index: 70;
-    box-shadow: 0 18px 60px rgb(0 0 0 / 55%);
-  }
-
-  .workspace-nav button {
-    width: 100%;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .workspace-nav-icon {
-    stroke: currentColor;
-  }
-
-  .workspace-kicker {
-    font-size: 0.85rem;
-  }
-
   .lighting-mode-switch {
     width: min(100%, 24rem);
   }
 
   .keyboard-preview {
-    margin-top: 0.75rem;
     border-radius: 20px;
-  }
-
-  .keyboard-context {
-    margin-bottom: 2.25rem;
-    padding-inline: 0.5rem;
   }
 
   .display-panel,
@@ -506,50 +267,10 @@ textarea {
   .custom-lighting {
     padding: 1.15rem;
   }
-
-  .sleep-section {
-    padding: 1rem 1.15rem;
-  }
 }
 
 /* Final desktop fit: the product and its inspector share one viewport. */
 @media (min-width: 881px) {
-  .app-header {
-    min-height: 3rem;
-    padding-block: 0.35rem;
-  }
-
-  .workspace-nav {
-    top: 3rem;
-    padding-block: 0.55rem;
-  }
-
-  .workspace-nav button::after {
-    bottom: -0.57rem;
-  }
-
-  .workspace-heading {
-    padding: 1.45rem 1.5rem 1rem;
-  }
-
-  .workspace-kicker {
-    margin-bottom: 0.2rem;
-    font-size: 0.76rem;
-  }
-
-  .workspace-heading h2 {
-    font-size: clamp(3rem, 4.2vw, 4rem);
-  }
-
-  .workspace-heading > p:last-child {
-    margin-top: 0.35rem;
-    font-size: 1.05rem;
-  }
-
-  .keyboard-context {
-    margin: 0.45rem auto 0;
-  }
-
   .settings-card {
     padding: 1.05rem 1.15rem;
   }
@@ -558,21 +279,8 @@ textarea {
     padding-bottom: 0.7rem;
   }
 
-  .lighting-controls {
-    gap: 0.5rem;
-  }
-
   .effect-picker summary {
     min-height: 3.85rem;
-  }
-
-  .lighting-apply-bar {
-    margin-top: 0;
-    padding-top: 0.7rem;
-  }
-
-  .sleep-section {
-    padding: 0.75rem 1rem;
   }
 
   .risk-notice {
@@ -582,59 +290,8 @@ textarea {
 }
 
 @media (min-width: 1200px) {
-  .lighting-panel {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    gap: 0.6rem;
-  }
-
-  .lighting-page-toolbar,
-  .keyboard-preview,
-  .keyboard-context {
-    grid-column: 1;
-  }
-
-  .lighting-page-toolbar {
-    grid-row: 1;
-  }
-
   .keyboard-preview {
-    grid-row: 2;
-    width: 100%;
-    margin-top: 0;
     padding: 0.8rem;
-  }
-
-  .keyboard-context {
-    grid-row: 3;
-  }
-
-  .lighting-editor,
-  .custom-lighting {
-    position: absolute;
-    top: 0;
-    right: 0;
-    margin: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-color: rgb(255 255 255 / 18%) transparent;
-    scrollbar-width: thin;
-  }
-
-  .lighting-controls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lighting-controls:has(.control-color) .control-effect,
-  .lighting-controls > *,
-  .control-effect,
-  .control-color,
-  .lighting-apply-bar,
-  .settings-card-heading,
-  .settings-card-feedback {
-    grid-column: 1;
   }
 
   .effect-picker small,
@@ -655,24 +312,6 @@ textarea {
     min-width: 1.75rem;
     height: 1.75rem;
     min-height: 1.75rem;
-  }
-
-  .sleep-section {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.5rem 0.75rem;
-  }
-
-  .sleep-section-heading {
-    grid-column: 1 / -1;
-  }
-
-  .sleep-section > button {
-    grid-column: 2;
-    align-self: end;
-  }
-
-  .sleep-section > .lighting-feedback {
-    grid-column: 1 / -1;
   }
 
   .custom-lighting {

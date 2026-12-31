@@ -11,8 +11,10 @@ The app separates four tasks:
 - Device: connection and time sync
 - Testing: optional physical effect validation
 
-Only the active workspace is rendered. Connection health remains visible in the
-header and links to recovery controls. The Testing workspace is hidden by
+Only the active workspace is rendered. One compact sticky header holds the
+brand, the tabs and the connection status, which links to recovery controls.
+There is no visible page title; each workspace keeps an `h2` for screen
+readers. The Testing workspace is hidden by
 default and can be shown with `VITE_SHOW_HARDWARE_TESTING=true`. Opening a
 workspace must never write to the keyboard; every write follows a click.
 
@@ -21,6 +23,13 @@ workspace must never write to the keyboard; every write follows a click.
 Preset and per-key editing share one persistent virtual keyboard. Switching
 modes changes controls and key interaction without remounting the keyboard,
 losing the per-key draft, or shifting the page.
+
+Above 1024 px the keyboard and lighting sleep sit beside the inspector;
+narrower, they stack, with sleep after the effect controls. The Apply button
+with its hint and result (and the per-key Apply/Stop button with its result) is
+sticky at the bottom of the screen while its controls are in view. A sticky
+element in a grid can be held inside its own row, so its parent is a flex
+container.
 
 The effect picker shows human-facing names and small visual signatures from a
 presentation catalogue keyed by immutable protocol IDs. Names, descriptions,
@@ -50,13 +59,15 @@ to press physical keys.
 ## Responsive behavior
 
 Desktop layouts keep preview and controls together without exceeding the
-content width. Narrow layouts stack panels, keep controls full-width, and avoid
-horizontal overflow. The virtual keyboard may scale or scroll internally but
-must not enlarge the document viewport.
+content width, and the Device cards sit side by side above 1024 px. Narrow
+layouts stack panels, keep controls full-width, and avoid horizontal overflow.
+The virtual keyboard may scale or scroll internally but must not enlarge the
+document viewport.
 
-The bottom navigation remains reachable above safe-area insets. Touch targets
-retain usable height, while secondary descriptions may be hidden on very narrow
-screens.
+At 620 px and below the tabs form the header's second row, in equal columns,
+and secondary descriptions stay out of view. The connection text is shown at
+every width. Scroll padding keeps a focused control clear of the header and the
+sticky Apply bar. Touch targets are at least 44 px high.
 
 ## Accessibility
 

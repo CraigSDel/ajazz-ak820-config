@@ -97,7 +97,6 @@ export function LightingPanel() {
     <section className="panel lighting-panel lighting-workbench">
       <div className="lighting-page-toolbar">
         <div>
-          <p className="eyebrow">Lighting workspace</p>
           <p className="lighting-page-copy">
             Choose a numbered effect or paint an exact static layout on the same keyboard.
           </p>
@@ -165,20 +164,22 @@ export function LightingPanel() {
                 Built-in multicolor palette
               </label>
             )}
-            {config.mode !== LightingMode.Off && (
-              <LevelSelect
-                label="Brightness"
-                value={config.brightness}
-                onChange={(value) => updateConfig("brightness", value)}
-              />
-            )}
-            {selectedEffect.supportsSpeed && (
-              <LevelSelect
-                label="Speed"
-                value={config.speed}
-                onChange={(value) => updateConfig("speed", value)}
-              />
-            )}
+            <div className="level-controls">
+              {config.mode !== LightingMode.Off && (
+                <LevelSelect
+                  label="Brightness"
+                  value={config.brightness}
+                  onChange={(value) => updateConfig("brightness", value)}
+                />
+              )}
+              {selectedEffect.supportsSpeed && (
+                <LevelSelect
+                  label="Speed"
+                  value={config.speed}
+                  onChange={(value) => updateConfig("speed", value)}
+                />
+              )}
+            </div>
             {selectedEffect.directions.length > 0 && (
               <label>
                 Direction
@@ -211,22 +212,17 @@ export function LightingPanel() {
               >
                 {applyLabel}
               </button>
+              {status && (
+                <p className="lighting-feedback" role="status" aria-live="polite">
+                  {status}
+                </p>
+              )}
             </div>
-            {status && (
-              <p
-                className="lighting-feedback settings-card-feedback"
-                role="status"
-                aria-live="polite"
-              >
-                {status}
-              </p>
-            )}
           </fieldset>
-
-          <LightingSleepSettings initial={lastSent.sleepTime} />
         </div>
       )}
       {editingMode === "per-key" && customEditor.controls}
+      {editingMode === "effects" && <LightingSleepSettings initial={lastSent.sleepTime} />}
     </section>
   );
 }
@@ -254,7 +250,7 @@ function LightingSleepSettings({ initial }: { initial: SleepTime | undefined }) 
   };
 
   return (
-    <div className="subsection sleep-section">
+    <div className="sleep-section">
       <div className="sleep-section-heading">
         <p className="eyebrow">Power saving</p>
         <h3>Lighting sleep</h3>

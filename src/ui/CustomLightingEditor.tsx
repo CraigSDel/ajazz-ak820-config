@@ -167,12 +167,12 @@ export function useCustomLightingEditor(active = true) {
         >
           {streaming ? "Stop live RGB" : "Apply custom RGB"}
         </button>
+        {status && (
+          <p className="lighting-feedback" role="status">
+            {status}
+          </p>
+        )}
       </div>
-      {status && (
-        <p className="lighting-feedback" role="status">
-          {status}
-        </p>
-      )}
     </section>
   );
 

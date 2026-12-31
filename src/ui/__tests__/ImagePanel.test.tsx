@@ -95,6 +95,21 @@ describe("ImagePanel", () => {
     }
   });
 
+  test("puts Choose images before the bundled images and Send after them", () => {
+    const view = renderPanel(new MockDeviceController());
+    const inOrder = [
+      view.getByText("Choose images"),
+      view.getByRole("group", { name: "Try a bundled image" }),
+      view.getByRole("button", { name: "Upload image to keyboard" }),
+    ];
+
+    for (const [index, later] of inOrder.slice(1).entries()) {
+      expect(
+        inOrder[index].compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   test("processes and uploads a bundled image through the device pipeline", async () => {
     const ctrl = new MockDeviceController();
     await ctrl.connect();

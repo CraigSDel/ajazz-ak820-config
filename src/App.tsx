@@ -27,31 +27,26 @@ const BASE_WORKSPACES: {
   id: Workspace;
   label: string;
   description: string;
-  tagline: string;
 }[] = [
   {
     id: "lighting",
     label: "Lighting",
     description: "Effects, colour and sleep",
-    tagline: "Make every key unmistakably yours.",
   },
   {
     id: "display",
     label: "Display",
     description: "TFT image upload",
-    tagline: "A new point of view, right on your keyboard.",
   },
   {
     id: "testing",
     label: "Testing",
     description: "Hardware effect validation",
-    tagline: "See exactly how every effect performs.",
   },
   {
     id: "device",
     label: "Device",
     description: "Connection and time",
-    tagline: "Connected, in sync and ready to go.",
   },
 ];
 
@@ -80,11 +75,23 @@ export function Configurator({ showTesting = DEFAULT_SHOW_TESTING }: { showTesti
                 <path d="M9 13h1M14 13h1M19 13h1M23 13h1M9 18h1M14 18h1M19 18h5" />
               </svg>
             </span>
-            <div>
-              <p className="eyebrow">Keyboard control</p>
-              <h1>AJAZZ AK820 Pro</h1>
-            </div>
+            <h1>AJAZZ AK820 Pro</h1>
           </div>
+          <nav className="workspace-nav" aria-label="Configurator sections">
+            {workspaces.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={workspace === item.id ? "is-active" : ""}
+                aria-label={`${item.label}: ${item.description}`}
+                aria-current={workspace === item.id ? "page" : undefined}
+                onClick={() => setWorkspace(item.id)}
+              >
+                <WorkspaceIcon workspace={item.id} />
+                <strong>{item.label}</strong>
+              </button>
+            ))}
+          </nav>
           <button
             type="button"
             className={`connection-pill health-${connected ? "connected" : "disconnected"}`}
@@ -92,49 +99,26 @@ export function Configurator({ showTesting = DEFAULT_SHOW_TESTING }: { showTesti
             aria-label={`${connectionText(connected)}. Open device settings.`}
           >
             <span className="device-health-dot" aria-hidden="true" />
-            <span className="connection-label">{connectionText(connected)}</span>
+            <span>{connectionText(connected)}</span>
           </button>
         </div>
       </header>
 
-      <div className="app-shell">
-        <nav className="workspace-nav" aria-label="Configurator sections">
-          {workspaces.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              className={workspace === item.id ? "is-active" : ""}
-              aria-label={`${item.label}: ${item.description}`}
-              aria-current={workspace === item.id ? "page" : undefined}
-              onClick={() => setWorkspace(item.id)}
-            >
-              <WorkspaceIcon workspace={item.id} />
-              <strong>{item.label}</strong>
-              <small>{item.description}</small>
-            </button>
-          ))}
-        </nav>
+      <main className={`workspace workspace-${workspace}`}>
+        <h2 className="visually-hidden">{current.label}</h2>
 
-        <main className={`workspace workspace-${workspace}`}>
-          <div className="workspace-heading">
-            <p className="workspace-kicker">AK820 Pro</p>
-            <h2>{current.label}</h2>
-            <p>{current.tagline}</p>
-          </div>
-
-          <div className="workspace-content" key={workspace}>
-            {workspace === "lighting" && <LightingPanel />}
-            {workspace === "display" && <ImagePanel />}
-            {workspace === "testing" && showTesting && <TestingWorkspace />}
-            {workspace === "device" && (
-              <div className="device-workspace">
-                <ConnectPanel />
-                <TimeSyncPanel />
-              </div>
-            )}
-          </div>
-        </main>
-      </div>
+        <div className="workspace-content" key={workspace}>
+          {workspace === "lighting" && <LightingPanel />}
+          {workspace === "display" && <ImagePanel />}
+          {workspace === "testing" && showTesting && <TestingWorkspace />}
+          {workspace === "device" && (
+            <div className="device-workspace">
+              <ConnectPanel />
+              <TimeSyncPanel />
+            </div>
+          )}
+        </div>
+      </main>
 
       <aside className="risk-notice" aria-label="Important safety notice">
         <span className="notice-icon" aria-hidden="true">

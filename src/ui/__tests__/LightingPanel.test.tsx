@@ -204,6 +204,33 @@ describe("LightingPanel", () => {
     expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/);
   });
 
+  test.each([
+    ["success", {}, /Lighting applied/],
+    ["failure", { failSendAt: 1 }, /Transfer to the keyboard failed/],
+  ])("reports %s beside the Apply button", async (_outcome, options, message) => {
+    const view = await renderPanel(new MockDeviceController(options));
+    fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
+    await finishOperation();
+
+    const status = view.getByRole("status");
+    expect(status.textContent).toMatch(message);
+    expect(status.parentElement?.contains(view.getByRole("button", { name: /to keyboard/ }))).toBe(
+      true,
+    );
+  });
+
+  test("shows lighting sleep in Effects mode only, after the effect controls", async () => {
+    const view = await renderPanel();
+    const sleep = view.getByLabelText("Lighting sleep timeout");
+    const apply = view.getByRole("button", { name: "Apply to keyboard" });
+    expect(apply.compareDocumentPosition(sleep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(view.getByRole("button", { name: "Per-key" }));
+    expect(view.queryByLabelText("Lighting sleep timeout")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Effects" }));
+    expect(view.getByLabelText("Lighting sleep timeout")).toBeTruthy();
+  });
+
   test("previews only effects with a direction as reversed", async () => {
     const view = await renderPanel();
     const preview = view.getByLabelText(/Virtual AK820 Pro lighting preview/);
