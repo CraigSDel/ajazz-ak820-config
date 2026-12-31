@@ -792,6 +792,10 @@ right, 1 = left, 2 = up, 3 = down by capture and eye. deddroid and hcristosm saw
 Older sources (gohv, TaxMachine) give other encodings. Effects without a
 direction control send 0.
 
+Stock firmware 1.13, run in an emulator, treats 0 like 3 and 1 like 2, and makes
+speed 5 the fastest. Some effects obey direction only on the second send; see
+[How the keyboard draws effects](learnings/lighting.md#how-the-keyboard-draws-effects).
+
 ### Supplemental framed custom-RGB transport
 
 The July 2026 AJAZZ web bundle documents a separate command interface on usage

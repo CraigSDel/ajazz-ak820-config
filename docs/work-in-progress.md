@@ -93,7 +93,8 @@ Before restarting this work:
 
 These are listed in detail in [learnings/lighting.md](learnings/lighting.md):
 
-- Preview animation timing is uncalibrated, so the UI labels the previews as approximate.
+- The previews follow stock firmware 1.13 but have not been compared with the keyboard, so the UI
+  labels them as approximate.
 - The manual lists six brightness and speed levels, but the UI offers five, with no level 0.
 - The lighting transaction and direction codes now follow other AK820 Pro projects and have no
   hardware result yet.

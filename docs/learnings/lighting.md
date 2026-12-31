@@ -81,6 +81,73 @@ provisionally fixed-palette. Direction controls appear only where presentation
 metadata indicates support. Incorrect physical observations should update this
 table and `src/lighting/effects.ts`, never the numeric protocol constants.
 
+## How the keyboard draws effects
+
+The app sends only an effect number and its settings; the keyboard draws the
+animation. `src/lighting/effect-preview.ts` models that drawing for the preview.
+
+**Evidence: stock firmware 1.13, not the physical keyboard.** The public
+`0x0c45:0x8009` image in
+[fpb/ajazz-ak820-pro](https://github.com/fpb/ajazz-ak820-pro) is not encrypted.
+Its effect code was run in a small emulator in December 2026 and the LED values
+were recorded. `src/lighting/__tests__/fixtures/effect-frames.json` keeps some of
+those frames, and the model is tested against them. Versions 1.14, 1.16 and 1.20
+also exist and were not examined. Neither the firmware nor the emulator is in
+this repository.
+
+Common to all effects:
+
+- The LEDs form a grid of 6 rows. Effects follow this grid, not the key widths.
+- Brightness levels 0–5 are 0, 48, 96, 168, 200 and 255 out of 255. Level 0 is
+  dark.
+- An effect advances in steps. Speed levels 0–5 multiply its step length by 2.55,
+  1.85, 1.5, 1, 0.75 and 0.4, so 0 is a usable slowest speed and 5 is the fastest.
+- A light left behind by a moving point fades out in 382 ms at any speed.
+- Directions 0 and 3 act alike (right, down), as do 1 and 2 (left, up).
+
+Step lengths below are for speed 3 and **assume a 48 MHz clock**. If the clock
+differs, every time is wrong by the same factor.
+
+| ID | Effect | Step (ms) | One colour | Multicolour, where the drawing differs |
+|---|---|---|---|---|
+| 1 | Static | – | All keys lit | Fixed rainbow, blue in the centre to red at the edges |
+| 2 | Single Key On | 20 | The pressed key lights, then fades | |
+| 3 | Single Key Off | 20 | The pressed key goes dark, then returns | |
+| 4 | Glittering | 37.5 | Keys fade up and down at random | |
+| 5 | Falling | 87.5 | Points drop one row per step with a fading trail | |
+| 6 | Colourful | 12.5 | – | Moving colour stripes, alternate rows offset, always bright |
+| 7 | Breath | 30 | The board fades to fully dark and back in 128 steps | A new colour each breath |
+| 8 | Spectrum Cycle | 25 | – | The whole board is one changing colour |
+| 9 | Outward | 12.5 | Rings leave the centre | Moving rainbow, no dark parts, 10 ms |
+| 10 | Scrolling | 12.5 | A wave moves by row | Moving rainbow, no dark parts |
+| 11 | Rolling | 10 | A wave moves by column | Moving rainbow, no dark parts |
+| 12 | Rotating | 10 | A wave turns around the centre | Moving rainbow, no dark parts |
+| 13 | Explode | 18.5 | Light spreads left and right along the pressed row only | |
+| 14 | Launch | 50 | Two full-height bars move apart from the pressed column | |
+| 15 | Ripples | 30 | A diamond spreads from the pressed key | |
+| 16 | Flowing | 25 | One light runs along each row in turn | |
+| 17 | Pulsating | 50 | Rings start in turn from the bottom and top edges, 7 steps apart | |
+| 18 | Tilt | 75 | Repeating diagonal streaks | |
+| 19 | Shuttle | 43.5 | Alternate rows run in opposite directions | Moving rainbows, no dark parts, 10 ms |
+
+Direction details:
+
+- Rotating (one colour), Flowing and Tilt reset the direction the first time
+  they are selected and obey it when the same settings arrive again. The app
+  sends every preset twice, so its direction choice takes effect.
+- Multicolour Rotating and multicolour Outward ignore direction.
+- One-colour Outward (direction 1 moves inwards) and Shuttle obey direction,
+  although the app offers no control for either and sends 0.
+
+Known limits of the preview:
+
+- Glittering and mixed colours are random on the keyboard, so only their
+  character matches. The preview uses 16 of the firmware's mixed colours.
+- Tilt to the left can be about one step out on some rows, and multicolour
+  Rotating can differ slightly in colour.
+- Whether Single Key On and Off wait for the key's release was not established.
+  The preview starts the fade at the press.
+
 ## Experimental per-key RGB
 
 Per-key RGB uses the AK820 Pro's normal 64-byte feature interface. OEM-driver
@@ -109,12 +176,10 @@ The Lighting workspace contains normal effect and per-key controls. Hardware
 validation lives in the separate Testing workspace, which is hidden unless
 `VITE_SHOW_HARDWARE_TESTING=true`.
 
-The virtual keyboard gives every effect a distinct CSS animation
-(`animationId`). These are approximations, not calibrated against the physical
-`0x8009` keyboard, and the UI labels them as such. Their cycle lengths
-(`EFFECT_SPEED_SECONDS`, 2.4 s at speed 1 to 0.8 s at speed 5) and the
-assumption that higher levels are faster are guesses; they never alter
-protocol IDs or packets. The Testing
+The virtual keyboard draws each effect from the model described in
+[How the keyboard draws effects](#how-the-keyboard-draws-effects). The UI still
+labels it approximate. `animationId` only selects the small icon in the effect
+picker. The Testing
 workspace stores manual observations locally, applies the next untested effect automatically,
 can reapply the selected effect, and exports a text report. Reapplication counts
 are persisted per effect and included in the report. Changing the preset
@@ -135,13 +200,9 @@ implementations are not mixed.
 Open protocol questions found in code review (none can be settled without the
 keyboard):
 
-- The manual advertises **six** brightness and speed levels, and the packet
-  accepts 0–5, but the UI offers 1–5. Check whether speed 0 is a usable
-  slowest (or fastest) speed and whether brightness 0 differs from Off.
-- Confirm the direction of speed levels (is 5 fastest?) before calibrating
-  preview timing.
-- Record the exact RGB of the firmware's `Fn+→` colours, especially orange and
-  purple, and update the swatches in `LightingPanel`.
+- The manual advertises **six** brightness and speed levels, but the UI offers
+  1–5. Firmware 1.13 has a slower speed 0 and a dark brightness 0. Confirm both
+  before offering them.
 - Time sync reads a feature acknowledgement after TIME and SAVE only, while
   both references read after every SET. It works on hardware, but confirm the
   clock still sets reliably when the keyboard is busy.
@@ -153,12 +214,9 @@ keyboard):
 - Run the [manual test plan](../manual-test.md) sections 1 and 3–5 on the
   five-report transaction: connection with reload and replug, the canaries, all
   20 effects including Off, and all four directions.
-- Record detailed motion and palette observations where the approximate preview
-  still needs confirmation.
-- Record fixed-camera video at speed levels 1, 3, and 5, every available direction,
-  single and multicolor palettes, and several key presses for reactive modes. Use
-  those recordings to set profile timing and motion before marking one calibrated.
-- Confirm mode 19's visible behavior.
+- Compare the preview with the keyboard and time Breath, as in section 5 of the
+  manual test plan. This settles the 48 MHz assumption and whether the
+  keyboard's firmware draws like 1.13.
 - Confirm persistence across reconnect and power cycle.
 - Confirm sleep timing and wake behavior.
 - Validate per-key mapping and restore on `0x8009`, including ANSI/ISO differences.

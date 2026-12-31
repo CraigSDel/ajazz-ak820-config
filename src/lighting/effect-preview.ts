@@ -16,7 +16,7 @@ import { AK820_LED_POSITIONS, type LedPosition } from "./keyboard-layout";
  * 0, green at 32 and blue at 64.
  */
 
-export type KeyLight = {
+type KeyLight = {
   color: RGBColor;
   /** 0 is dark and 1 is full brightness. */
   level: number;

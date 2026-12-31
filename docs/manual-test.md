@@ -58,13 +58,19 @@ full sweep would add noise rather than isolate the transport problem.
 Pass: every protocol effect ID has a physical result and enough detail to correct
 its presentation metadata. An accepted command alone is not a pass.
 
-## 5. Direction
+## 5. Direction and preview
 
 1. Apply Scrolling with Up, then Down.
-2. Apply Rolling with Left, then Right.
+2. Apply Rolling, then Rotating in one colour, each with Left, then Right.
+3. Apply Breath at speed 3 and time ten fades, from dark to dark.
+4. Apply Falling, Spectrum Cycle, Flowing, Explode, Launch and Shuttle in turn at
+   speed 3. Compare each with the preview. For Explode and Launch, press the same
+   key on the keyboard and on the preview.
 
-Pass: movement matches each label. Record any that does not before changing the
-mapping.
+Pass: movement matches each label, ten fades take about 38 seconds, and each
+effect has the shape, direction and pace of its preview. Record any that does not
+before changing the mapping or the preview. If ten fades take another time, all
+preview times are wrong by the same factor.
 
 ## 6. Sleep
 
