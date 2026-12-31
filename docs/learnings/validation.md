@@ -6,10 +6,11 @@
 
 Current baseline:
 
-- `npm test`: 26 files, 159 tests
+- `npm test`: unit, component and wire-format tests
 - `npm run test:coverage`: whole-source V8 coverage with enforced minimums of
   70% statements, 60% branches, 70% functions, and 70% lines
-- `npm run build`: TypeScript and Vite production build
+- `npm run build`: strict TypeScript check of the app and its tests, then the Vite production build
+- `npm run format:check`: Biome formatting of `src/`
 - `npm run lint`: Biome checks for `src/`
 
 Tests lock packet bytes, ordering, acknowledgement rules, operation locking,

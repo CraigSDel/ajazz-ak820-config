@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { effectForMode, LIGHTING_EFFECTS } from "../lighting/effects";
 import type { LightingMode } from "../protocol/lighting";
+import { classNames } from "./text";
 
 type Result = "untested" | "works" | "wrong-effect" | "no-light" | "connection-error";
 type Observation = { result: Result; note: string; reattempts: number };
@@ -75,7 +76,11 @@ export function EffectValidation({
   const remaining = LIGHTING_EFFECTS.length - tested;
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(observations));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(observations));
+    } catch {
+      // Saving is best-effort: the report still holds this session's results.
+    }
   }, [observations]);
 
   const update = (change: Partial<Observation>) => {
@@ -100,27 +105,12 @@ export function EffectValidation({
   };
 
   const recordAndContinue = async (result: Exclude<Result, "untested">) => {
-    const generatedAt = new Date().toISOString();
-    const nextObservations = {
-      ...observations,
-      [mode]: { ...observations[mode], result },
-    };
-    setCopyStatus(null);
-    setReportGeneratedAt(generatedAt);
-    setObservations(nextObservations);
+    update({ result });
     if (canApply) await next();
   };
 
   const reattempt = async () => {
-    setCopyStatus(null);
-    setReportGeneratedAt(new Date().toISOString());
-    setObservations((current) => ({
-      ...current,
-      [mode]: {
-        ...current[mode],
-        reattempts: current[mode].reattempts + 1,
-      },
-    }));
+    update({ reattempts: observation.reattempts + 1 });
     await onSelectAndApply(mode);
   };
 
@@ -186,9 +176,7 @@ export function EffectValidation({
         {(["works", "wrong-effect", "no-light"] as const).map((result) => (
           <button
             type="button"
-            className={
-              observation.result === result ? `result-${result} is-active` : `result-${result}`
-            }
+            className={classNames(`result-${result}`, observation.result === result && "is-active")}
             aria-pressed={observation.result === result}
             disabled={
               !canApply || !applied || (result === "wrong-effect" && !observation.note.trim())

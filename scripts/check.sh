@@ -24,7 +24,7 @@ npm run test:coverage >"$LOGS/tests.log" 2>&1 &
 tests=$!
 npm run lint >"$LOGS/lint.log" 2>&1 &
 lint=$!
-node_modules/.bin/biome format src/ >"$LOGS/format.log" 2>&1 &
+npm run format:check >"$LOGS/format.log" 2>&1 &
 format=$!
 npm run build >"$LOGS/build.log" 2>&1 &
 build=$!

@@ -54,6 +54,9 @@ jobs:
       - name: Lint source
         run: npm run lint
 
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Build site
         run: npm run build
         env:

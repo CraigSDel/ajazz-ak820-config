@@ -176,6 +176,7 @@ AJAZZ desktop driver is not required.
 | `npm run test:watch` | Re-run tests while files change |
 | `npm run lint` | Check `src/` with Biome |
 | `npm run format` | Format `src/` with Biome |
+| `npm run format:check` | Check the formatting of `src/` without changing it |
 | `npm run build` | Type-check and create a production build |
 | `npm run preview` | Preview the production build locally |
 

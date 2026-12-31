@@ -1,36 +1,22 @@
-import type { CSSProperties } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { useDeviceSession } from "../device/DeviceSession";
 import { hexToRgb, rgbToHex } from "../lighting/color";
 import { DEFAULT_LIGHTING_CONFIG } from "../lighting/default-config";
-import { configForEffect, effectForMode, LIGHTING_EFFECTS } from "../lighting/effects";
+import { configForEffect, effectForMode } from "../lighting/effects";
 import { loadSentLighting, rememberSentLighting } from "../lighting/storage";
-import { setLighting, setLightingSleepTime } from "../operations";
+import { setLighting } from "../operations";
 import {
   type LightingConfig,
   type LightingDirection,
   type LightingLevel,
   LightingMode,
 } from "../protocol/lighting";
-import { LightingSleepTime, type LightingSleepTime as SleepTime } from "../protocol/lighting-sleep";
+import { ColorControl } from "./ColorControl";
 import { useCustomLightingEditor } from "./CustomLightingEditor";
+import { EffectPicker } from "./EffectPicker";
 import { LightingKeyboard, type LightingKeyboardProps } from "./LightingKeyboard";
+import { LightingSleepSettings } from "./LightingSleepSettings";
 import { classNames, errorMessage } from "./text";
-
-type LightingEffect = (typeof LIGHTING_EFFECTS)[number];
-
-// The keyboard's own Fn+→ colour cycle (user manual), as full-saturation LED
-// values. The firmware's exact orange and purple values are unconfirmed.
-const COLOR_PRESETS = [
-  ["Red", "#ff0000"],
-  ["Orange", "#ff8000"],
-  ["Yellow", "#ffff00"],
-  ["Green", "#00ff00"],
-  ["Cyan", "#00ffff"],
-  ["Blue", "#0000ff"],
-  ["Purple", "#8000ff"],
-  ["White", "#ffffff"],
-] as const;
 
 const EDITING_MODES = [
   ["effects", "Effects"],
@@ -228,101 +214,6 @@ export function LightingPanel() {
   );
 }
 
-/** The lighting sleep timer. It is sent on its own, separately from the effect. */
-function LightingSleepSettings({ initial }: { initial: SleepTime | undefined }) {
-  const { connected, activeOperation, runOperation } = useDeviceSession();
-  const [sleepTime, setSleepTime] = useState<SleepTime>(initial ?? LightingSleepTime.Never);
-  const [sentSleepTime, setSentSleepTime] = useState<SleepTime | null>(initial ?? null);
-  const [sleepStatus, setSleepStatus] = useState<string | null>(null);
-  const busy = activeOperation !== null;
-
-  const applySleep = async () => {
-    setSleepStatus("Applying sleep timeout…");
-    try {
-      await runOperation("lighting sleep", (operationController) =>
-        setLightingSleepTime(operationController, sleepTime),
-      );
-      setSentSleepTime(sleepTime);
-      rememberSentLighting({ sleepTime });
-      setSleepStatus("Sleep timeout applied");
-    } catch (error) {
-      setSleepStatus(errorMessage(error, "Sleep timeout update failed"));
-    }
-  };
-
-  return (
-    <div className="sleep-section">
-      <div className="sleep-section-heading">
-        <p className="eyebrow">Power saving</p>
-        <h3>Lighting sleep</h3>
-      </div>
-      <label>
-        Turn lighting off after
-        <select
-          aria-label="Lighting sleep timeout"
-          value={sleepTime}
-          disabled={busy}
-          onChange={(event) => {
-            setSleepTime(Number(event.currentTarget.value) as SleepTime);
-            setSleepStatus(null);
-          }}
-        >
-          <option value={LightingSleepTime.Never}>Never</option>
-          <option value={LightingSleepTime.OneMinute}>1 minute</option>
-          <option value={LightingSleepTime.FiveMinutes}>5 minutes</option>
-          <option value={LightingSleepTime.ThirtyMinutes}>30 minutes</option>
-        </select>
-      </label>
-      <button type="button" disabled={!connected || busy} onClick={applySleep}>
-        Apply sleep timeout
-      </button>
-      {sentSleepTime !== null && sentSleepTime !== sleepTime && (
-        <p className="lighting-feedback">Not sent yet.</p>
-      )}
-      {sleepStatus && (
-        <p className="lighting-feedback" role="status" aria-live="polite">
-          {sleepStatus}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ColorControl({ color, onChange }: { color: string; onChange(hex: string): void }) {
-  return (
-    <fieldset className="control-color">
-      <legend>Color</legend>
-      <div className="color-picker-control">
-        <input
-          className="lighting-color-input"
-          aria-label="Lighting color"
-          type="color"
-          value={color}
-          onInput={(event) => onChange(event.currentTarget.value)}
-        />
-        <span>
-          <strong>{color.toUpperCase()}</strong>
-          <small>Custom color</small>
-        </span>
-      </div>
-      <fieldset className="color-presets">
-        <legend className="visually-hidden">Color presets</legend>
-        {COLOR_PRESETS.map(([name, preset]) => (
-          <button
-            type="button"
-            className={classNames(color === preset && "is-active")}
-            style={{ "--swatch-color": preset } as CSSProperties}
-            aria-label={`Use ${name}`}
-            aria-pressed={color === preset}
-            onClick={() => onChange(preset)}
-            key={preset}
-          />
-        ))}
-      </fieldset>
-    </fieldset>
-  );
-}
-
 function sameLightingConfig(a: LightingConfig, b: LightingConfig): boolean {
   return (
     a.mode === b.mode &&
@@ -334,61 +225,6 @@ function sameLightingConfig(a: LightingConfig, b: LightingConfig): boolean {
     a.speed === b.speed &&
     a.direction === b.direction
   );
-}
-
-function EffectPicker({
-  selected,
-  onChange,
-}: {
-  selected: LightingEffect;
-  onChange(mode: LightingMode): void;
-}) {
-  const picker = useRef<HTMLDetailsElement>(null);
-
-  return (
-    <fieldset className="control-effect">
-      <legend>Effect</legend>
-      <details className="effect-picker" ref={picker}>
-        <summary aria-label="Lighting effect">
-          <EffectGlyph animationId={selected.animationId} />
-          <span>
-            <strong>{selected.displayName}</strong>
-            <small>{selected.description}</small>
-          </span>
-          <span className="effect-picker-chevron" aria-hidden="true" />
-        </summary>
-        <fieldset className="effect-options">
-          <legend className="visually-hidden">Available lighting effects</legend>
-          {LIGHTING_EFFECTS.map((effect) => (
-            <button
-              type="button"
-              aria-label={effect.displayName}
-              className={classNames(
-                "effect-option",
-                effect.protocolId === selected.protocolId && "is-active",
-              )}
-              aria-pressed={effect.protocolId === selected.protocolId}
-              onClick={() => {
-                onChange(effect.protocolId);
-                if (picker.current) picker.current.open = false;
-              }}
-              key={effect.protocolId}
-            >
-              <EffectGlyph animationId={effect.animationId} />
-              <span>
-                <strong>{effect.displayName}</strong>
-                <small>{effect.description}</small>
-              </span>
-            </button>
-          ))}
-        </fieldset>
-      </details>
-    </fieldset>
-  );
-}
-
-function EffectGlyph({ animationId }: { animationId: LightingEffect["animationId"] }) {
-  return <span className={`effect-glyph is-${animationId}`} aria-hidden="true" />;
 }
 
 function LevelSelect({

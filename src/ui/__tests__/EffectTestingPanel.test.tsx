@@ -10,6 +10,7 @@ import { finishOperation } from "./finish-operation";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -65,6 +66,25 @@ describe("EffectTestingPanel", () => {
     expect(testingController.sent.map(({ kind, bytes }) => ({ kind, bytes: [...bytes] }))).toEqual(
       lightingController.sent.map(({ kind, bytes }) => ({ kind, bytes: [...bytes] })),
     );
+  });
+
+  test("keeps recording results when the browser blocks storage", async () => {
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage is blocked", "SecurityError");
+    });
+    const controller = new MockDeviceController();
+    await controller.connect();
+    const view = render(
+      <DeviceSessionProvider controller={controller}>
+        <EffectTestingPanel />
+      </DeviceSessionProvider>,
+    );
+    fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
+    await finishOperation();
+    fireEvent.click(view.getByRole("button", { name: /^Works/ }));
+    await finishOperation();
+
+    expect(view.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
   });
 
   test("records a result and selects and applies the next untested effect", async () => {

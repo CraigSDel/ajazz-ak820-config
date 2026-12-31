@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { LightingPanel } from "../LightingPanel";
-import { finishOperation } from "./finish-operation";
+import { advance, finishOperation } from "./finish-operation";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -24,7 +24,7 @@ async function renderPanel(controller = new MockDeviceController()) {
   return { controller, ...view };
 }
 
-type View = Awaited<ReturnType<typeof renderPanel>>;
+type View = Omit<Awaited<ReturnType<typeof renderPanel>>, "controller">;
 
 /** Preview keys are hidden from assistive technology, so find them by legend. */
 function keyButton(view: View, legend: string): HTMLElement {
@@ -38,11 +38,6 @@ function keyButton(view: View, legend: string): HTMLElement {
 
 const keyLevel = (view: View, legend: string) =>
   Number(keyButton(view, legend).style.getPropertyValue("--key-level"));
-
-const advance = (milliseconds: number) =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(milliseconds);
-  });
 
 describe("LightingPanel", () => {
   test("previews the selected color on a virtual AK820 Pro keyboard", async () => {

@@ -4,6 +4,7 @@ import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { useCustomLightingEditor } from "../CustomLightingEditor";
 import { LightingKeyboard } from "../LightingKeyboard";
+import { advance } from "./finish-operation";
 
 function CustomLightingEditor() {
   const editor = useCustomLightingEditor();
@@ -108,10 +109,10 @@ describe("CustomLightingEditor", () => {
     await settle();
     expect(controller.sent).toHaveLength(10);
 
-    await act(async () => vi.advanceTimersByTimeAsync(100));
+    await advance(100);
     expect(controller.sent).toHaveLength(20);
     fireEvent.click(getByRole("button", { name: "Stop live RGB" }));
-    await act(async () => vi.advanceTimersByTimeAsync(260));
+    await advance(260);
     expect(controller.sent).toHaveLength(20);
   });
 
@@ -129,12 +130,12 @@ describe("CustomLightingEditor", () => {
         () => new Promise<void>(() => {}),
       );
     }
-    await act(async () => vi.advanceTimersByTimeAsync(100));
+    await advance(100);
     const sentBeforeDrop = controller.sent.length;
 
     await act(async () => controller.disconnect());
     await act(async () => controller.plugIn());
-    await act(async () => vi.advanceTimersByTimeAsync(500));
+    await advance(500);
 
     expect(controller.isConnected()).toBe(true);
     expect(controller.sent).toHaveLength(sentBeforeDrop);
