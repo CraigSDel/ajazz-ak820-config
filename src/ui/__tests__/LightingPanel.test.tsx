@@ -1,13 +1,15 @@
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, test } from "vitest";
+import { act, cleanup, fireEvent, render } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { LightingPanel } from "../LightingPanel";
+import { finishOperation } from "./finish-operation";
 
-afterEach(cleanup);
-
-/** One Apply takes about 1.3 s: two passes with the vendor's delays. */
-const APPLY_WAIT = { timeout: 3000 };
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 async function renderPanel(controller = new MockDeviceController()) {
   await controller.connect();
@@ -132,7 +134,10 @@ describe("LightingPanel", () => {
     const view = await renderPanel();
     fireEvent.click(view.getByRole("button", { name: "Per-key" }));
     fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
-    await waitFor(() => expect(view.getByRole("button", { name: "Stop live RGB" })).toBeTruthy());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(view.getByRole("button", { name: "Stop live RGB" })).toBeTruthy();
 
     fireEvent.click(view.getByRole("button", { name: "Effects" }));
     fireEvent.click(view.getByRole("button", { name: "Per-key" }));
@@ -186,17 +191,17 @@ describe("LightingPanel", () => {
     fireEvent.click(getByRole("button", { name: "Apply to keyboard" }));
     expect((getByRole("button", { name: "Applying…" }) as HTMLButtonElement).disabled).toBe(true);
     expect(queryByRole("status")).toBeNull();
-    await waitFor(() => expect(controller.sent).toHaveLength(5));
-    await waitFor(() => expect(getByText(/Lighting applied/)).toBeTruthy(), APPLY_WAIT);
+    await finishOperation();
+    expect(controller.sent).toHaveLength(10);
+    expect(getByText(/Lighting applied/)).toBeTruthy();
   });
 
   test("displays a lighting transfer failure", async () => {
     const controller = new MockDeviceController({ failSendAt: 1 });
     const view = await renderPanel(controller);
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() =>
-      expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/),
-    );
+    await finishOperation();
+    expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/);
   });
 
   test("previews only effects with a direction as reversed", async () => {
@@ -211,10 +216,8 @@ describe("LightingPanel", () => {
     localStorage.clear();
     const view = await renderPanel(new MockDeviceController({ failSendAt: 4 }));
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(
-      () => expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/),
-      APPLY_WAIT,
-    );
+    await finishOperation();
+    expect(view.getByRole("status").textContent).toMatch(/Transfer to the keyboard failed/);
     expect(view.queryByText(/Lighting applied/)).toBeNull();
     expect(view.getByText("Not sent")).toBeTruthy();
     expect(localStorage.length).toBe(0);
@@ -223,7 +226,8 @@ describe("LightingPanel", () => {
   test("marks changes as applied while allowing the same effect to be reapplied", async () => {
     const { controller, ...view } = await renderPanel();
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(view.getByText(/Lighting applied/)).toBeTruthy(), APPLY_WAIT);
+    await finishOperation();
+    expect(view.getByText(/Lighting applied/)).toBeTruthy();
 
     const reapply = view.getByRole("button", {
       name: "Reapply to keyboard",
@@ -233,10 +237,8 @@ describe("LightingPanel", () => {
     expect(reapply.disabled).toBe(false);
     fireEvent.click(reapply);
     expect(view.getByRole("button", { name: "Applying…" })).toBeTruthy();
-    await waitFor(
-      () => expect(view.getByRole("button", { name: "Reapply to keyboard" })).toBeTruthy(),
-      APPLY_WAIT,
-    );
+    await finishOperation();
+    expect(view.getByRole("button", { name: "Reapply to keyboard" })).toBeTruthy();
     expect(controller.sent).toHaveLength(reportsPerWrite * 2);
 
     fireEvent.input(view.getByLabelText("Brightness"), { target: { value: "4" } });
@@ -255,19 +257,18 @@ describe("LightingPanel", () => {
     const { controller, getByLabelText, getByRole, getByText } = await renderPanel();
     fireEvent.change(getByLabelText("Lighting sleep timeout"), { target: { value: "1" } });
     fireEvent.click(getByRole("button", { name: "Apply sleep timeout" }));
-    await waitFor(() => expect(controller.sent).toHaveLength(3));
+    await finishOperation();
+    expect(controller.sent).toHaveLength(3);
     expect(controller.sent[2].bytes[8]).toBe(1);
-    await waitFor(() => expect(getByText("Sleep timeout applied")).toBeTruthy());
+    expect(getByText("Sleep timeout applied")).toBeTruthy();
   });
 
   test("remembers what was last sent from this browser across visits", async () => {
     const first = await renderPanel();
     fireEvent.input(first.getByLabelText("Lighting color"), { target: { value: "#123456" } });
     fireEvent.click(first.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(
-      () => expect(first.getByText(/Lighting applied · Static/)).toBeTruthy(),
-      APPLY_WAIT,
-    );
+    await finishOperation();
+    expect(first.getByText(/Lighting applied · Static/)).toBeTruthy();
     first.unmount();
 
     const view = await renderPanel();
@@ -293,7 +294,9 @@ describe("LightingPanel effect switching", () => {
     );
 
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(controller.sent).toHaveLength(10), APPLY_WAIT);
+    await finishOperation();
+    expect(view.getByText(/Lighting applied/)).toBeTruthy();
+    expect(controller.sent).toHaveLength(10);
     expect(controller.sent[2].bytes[11]).toBe(0); // direction offset
   });
 });

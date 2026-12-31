@@ -1,15 +1,17 @@
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, render } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { LightingMode } from "../../protocol/lighting";
 import { EffectTestingPanel } from "../EffectTestingPanel";
 import { LightingPanel } from "../LightingPanel";
+import { finishOperation } from "./finish-operation";
 
-afterEach(cleanup);
-
-/** One Apply takes about 1.3 s: two passes with the vendor's delays. */
-const APPLY_WAIT = { timeout: 3000 };
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("EffectTestingPanel", () => {
   test("never writes to the keyboard just by being opened", async () => {
@@ -20,7 +22,7 @@ describe("EffectTestingPanel", () => {
         <EffectTestingPanel />
       </DeviceSessionProvider>,
     );
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await finishOperation();
     expect(controller.sent).toHaveLength(0);
     expect(view.getByRole("button", { name: "Apply to keyboard" })).toBeTruthy();
   });
@@ -45,7 +47,8 @@ describe("EffectTestingPanel", () => {
       </DeviceSessionProvider>,
     );
     fireEvent.click(lighting.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(lightingController.sent).toHaveLength(10), APPLY_WAIT);
+    await finishOperation();
+    expect(lightingController.sent).toHaveLength(10);
     lighting.unmount();
 
     const testingController = new MockDeviceController();
@@ -56,7 +59,8 @@ describe("EffectTestingPanel", () => {
       </DeviceSessionProvider>,
     );
     fireEvent.click(testing.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(testingController.sent).toHaveLength(10), APPLY_WAIT);
+    await finishOperation();
+    expect(testingController.sent).toHaveLength(10);
 
     expect(testingController.sent.map(({ kind, bytes }) => ({ kind, bytes: [...bytes] }))).toEqual(
       lightingController.sent.map(({ kind, bytes }) => ({ kind, bytes: [...bytes] })),
@@ -77,25 +81,26 @@ describe("EffectTestingPanel", () => {
     // Results can't be recorded for an effect that was never shown.
     expect(works.disabled).toBe(true);
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(controller.sent).toHaveLength(10), APPLY_WAIT);
+    await finishOperation();
+    expect(controller.sent).toHaveLength(10);
 
     fireEvent.input(view.getByLabelText("Note · required for Wrong effect"), {
       target: { value: "steady red" },
     });
-    await waitFor(() => expect(works.disabled).toBe(false));
+    expect(works.disabled).toBe(false);
     fireEvent.click(works);
 
     const report = view.getByLabelText("Current test report") as HTMLTextAreaElement;
-    await waitFor(() =>
-      expect(report.value).toContain("Protocol effect 1 / Static: Works — steady red"),
-    );
+    expect(report.value).toContain("Protocol effect 1 / Static: Works — steady red");
+    expect(report.value).toContain("START, MODE_PREAMBLE, MODE_DATA, COMMIT, FINISH");
     expect(clipboardWrite).not.toHaveBeenCalled();
 
     fireEvent.click(view.getByRole("button", { name: "Copy report to clipboard" }));
-    await waitFor(() => expect(clipboardWrite).toHaveBeenCalledWith(report.value));
+    expect(clipboardWrite).toHaveBeenCalledWith(report.value);
 
-    await waitFor(() => expect(view.getByRole("heading", { name: "Single Key On" })).toBeTruthy());
-    await waitFor(() => expect(controller.sent).toHaveLength(20), APPLY_WAIT);
+    await finishOperation();
+    expect(view.getByRole("heading", { name: "Single Key On" })).toBeTruthy();
+    expect(controller.sent).toHaveLength(20);
     expect(controller.sent.at(-3)?.bytes[0]).toBe(LightingMode.SingleKeyOn);
   });
 
@@ -110,26 +115,23 @@ describe("EffectTestingPanel", () => {
     );
 
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
-    await waitFor(() => expect(controller.sent).toHaveLength(10), APPLY_WAIT);
-    const reattempt = (await view.findByRole("button", {
+    await finishOperation();
+    expect(controller.sent).toHaveLength(10);
+    const reattempt = view.getByRole("button", {
       name: "Reattempt RGB",
-    })) as HTMLButtonElement;
-    await waitFor(() => expect(reattempt.disabled).toBe(false));
+    }) as HTMLButtonElement;
+    expect(reattempt.disabled).toBe(false);
     fireEvent.click(reattempt);
 
-    await waitFor(() => expect(controller.sent).toHaveLength(20), APPLY_WAIT);
+    await finishOperation();
+    expect(controller.sent).toHaveLength(20);
     const report = view.getByLabelText("Current test report") as HTMLTextAreaElement;
-    await waitFor(() =>
-      expect(report.value).toContain("Protocol effect 1 / Static: Untested — RGB reapplied 1 time"),
-    );
+    expect(report.value).toContain("Protocol effect 1 / Static: Untested — RGB reapplied 1 time");
 
-    await waitFor(() => expect(reattempt.disabled).toBe(false));
+    expect(reattempt.disabled).toBe(false);
     fireEvent.click(reattempt);
-    await waitFor(() => expect(controller.sent).toHaveLength(30), APPLY_WAIT);
-    await waitFor(() =>
-      expect(report.value).toContain(
-        "Protocol effect 1 / Static: Untested — RGB reapplied 2 times",
-      ),
-    );
+    await finishOperation();
+    expect(controller.sent).toHaveLength(30);
+    expect(report.value).toContain("Protocol effect 1 / Static: Untested — RGB reapplied 2 times");
   });
 });

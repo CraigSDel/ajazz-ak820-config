@@ -235,7 +235,7 @@ export function buildEffectReport(
     "",
     `Generated: ${generatedAt}`,
     "Connection: wired USB",
-    "Transaction: AK820 Pro START, MODE_PREAMBLE, MODE_DATA, FINISH feature reports ×2; mode-scoped MODE_DATA handshake",
+    "Transaction: AK820 Pro START, MODE_PREAMBLE, MODE_DATA, COMMIT, FINISH feature reports ×2",
     "",
   ];
   for (const effect of LIGHTING_EFFECTS) {
