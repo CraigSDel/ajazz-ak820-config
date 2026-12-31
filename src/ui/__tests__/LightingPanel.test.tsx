@@ -8,6 +8,8 @@ import { finishOperation } from "./finish-operation";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   cleanup();
+  // Before the timers: a spy on requestAnimationFrame would keep the fake clock.
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -288,9 +290,7 @@ describe("LightingPanel", () => {
     const view = await renderPanel();
     selectEffect(view, "Flowing");
     fireEvent.change(view.getByLabelText("Direction"), { target: { value: "0" } });
-const lit=()=>[...view.container.querySelectorAll<HTMLElement>(".keyboard-key")].filter((k)=>Number(k.style.getPropertyValue("--key-level"))>0.9).map((k)=>k.textContent).join(" ")+"@"+performance.now()+" dir "+(view.getByLabelText("Direction") as HTMLSelectElement).value;
-const out=[lit()]; for (const t of [0,20,20,100,400,500]) { await advance(t); out.push(lit()); }
-throw new Error("DBG "+out.join(" | "));
+    await advance(1000);
     expect(keyLevel(view, "Q")).toBeGreaterThan(0);
     expect(keyLevel(view, "A")).toBe(0);
 
