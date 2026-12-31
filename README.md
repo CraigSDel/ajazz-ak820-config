@@ -26,8 +26,9 @@ with the 128 × 128 TFT display**.
 | Browser | Chrome, Edge, Opera, or Arc (Chromium 94+) |
 | Operating system | Windows, macOS, or Linux |
 
-Safari and Firefox do not support WebHID. Bluetooth and the 2.4 GHz receiver do
-not expose the configuration interface. Other AK820 variants—including Max, HE,
+Phones, Safari and Firefox can view the site but cannot connect a keyboard,
+because they do not support WebHID. Bluetooth and the 2.4 GHz receiver do not
+expose the configuration interface. Other AK820 variants—including Max, HE,
 V2, and Sonix-based models—are not supported.
 
 ## Use the configurator
@@ -120,10 +121,11 @@ layout.
 - Unplug and reconnect the USB cable, then select **Connect keyboard** again.
 - Verify that the device identity is `0x0c45:0x8009`.
 
-### The Connect button is unavailable
+### The app says that this browser cannot connect
 
-Use a Chromium browser and open the app over HTTPS or `localhost`. WebHID is not
-available in Safari or Firefox and does not work in an insecure browser context.
+Use a Chromium browser on a computer, and open the app over HTTPS or `localhost`.
+WebHID is not available on phones or in Safari or Firefox, and does not work in
+an insecure browser context.
 
 ### The keyboard stops responding
 
@@ -176,6 +178,7 @@ AJAZZ desktop driver is not required.
 | `npm run test:watch` | Re-run tests while files change |
 | `npm run lint` | Check `src/` with Biome |
 | `npm run format` | Format `src/` with Biome |
+| `npm run format:check` | Check the formatting of `src/` without changing it |
 | `npm run build` | Type-check and create a production build |
 | `npm run preview` | Preview the production build locally |
 

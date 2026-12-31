@@ -1,10 +1,14 @@
-import { cleanup, fireEvent, render, within } from "@testing-library/preact";
-import { afterEach, describe, expect, test } from "vitest";
-import { Configurator } from "../App";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/preact";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import App, { Configurator } from "../App";
 import { DeviceSessionProvider } from "../device/DeviceSession";
 import { MockDeviceController } from "../device/mock-controller";
 
-afterEach(cleanup);
+afterEach(() => {
+  // Outside act, effect cleanups would run after navigator.hid is unstubbed.
+  act(cleanup);
+  vi.unstubAllGlobals();
+});
 
 function renderConfigurator(showTesting = true) {
   return render(
@@ -13,6 +17,39 @@ function renderConfigurator(showTesting = true) {
     </DeviceSessionProvider>,
   );
 }
+
+describe("App browser support", () => {
+  test("lets people look around in a browser without WebHID", () => {
+    const view = render(<App />);
+
+    expect(view.getByRole("complementary", { name: "Browser support" }).textContent).toMatch(
+      /Chrome or Edge on a computer/,
+    );
+    expect(view.getByRole("heading", { name: "Lighting" })).toBeTruthy();
+    fireEvent.click(view.getByRole("button", { name: "Display: TFT image upload" }));
+    expect(view.getByRole("heading", { name: "Display image" })).toBeTruthy();
+  });
+
+  test("explains why connecting fails in a browser without WebHID", async () => {
+    const view = render(<App />);
+
+    fireEvent.click(view.getByRole("button", { name: /Open device settings/ }));
+    fireEvent.click(view.getByRole("button", { name: "Connect keyboard" }));
+    expect((await view.findByRole("alert")).textContent).toMatch(
+      /cannot connect to the keyboard.*Chrome or Edge on a computer/,
+    );
+  });
+
+  test("shows no browser notice when WebHID is available", () => {
+    vi.stubGlobal("navigator", {
+      hid: Object.assign(new EventTarget(), { getDevices: async () => [] }),
+    });
+    const view = render(<App />);
+
+    expect(view.getByRole("heading", { name: "Lighting" })).toBeTruthy();
+    expect(view.queryByRole("complementary", { name: "Browser support" })).toBeNull();
+  });
+});
 
 describe("Configurator workspace", () => {
   test("shows the hardware risk warning", () => {

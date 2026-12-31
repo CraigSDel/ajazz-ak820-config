@@ -1,6 +1,7 @@
 # Code quality standards implementation plan
 
-Status: planned; not yet implemented.
+Status: partly implemented. TypeScript strict mode (tests included), the `format:check` script and the
+CI format check are done. The rest is planned.
 
 ## Objective
 
@@ -35,11 +36,9 @@ overlapping tools.
 
 ### Automated enforcement
 
-- Enable TypeScript `strict` mode in the application and Node/Vite configurations.
 - Keep Biome as the sole formatter and linter. Configure it to reject console logging in production
-  source and to check formatting in CI.
-- Retain the write-capable `format` command and add these non-mutating package scripts:
-  - `format:check` for formatting verification.
+  source.
+- Add these non-mutating package scripts:
   - `typecheck` for the TypeScript project build without output.
   - `test:e2e` for Playwright.
   - `check` as the local aggregate quality gate.

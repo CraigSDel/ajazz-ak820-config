@@ -55,7 +55,9 @@ export async function prepareImages(selectedFiles: readonly File[]): Promise<Pre
       decoded = await decodeImageFile(withImageType(file));
     } catch (error) {
       const reason = error instanceof Error ? error.message : "It could not be read.";
-      throw new Error(selectedFiles.length === 1 ? reason : `“${file.name}”: ${reason}`);
+      throw new Error(selectedFiles.length === 1 ? reason : `“${file.name}”: ${reason}`, {
+        cause: error,
+      });
     }
     frames.push(...decoded.frames);
     delaysMs.push(...decoded.delaysMs);

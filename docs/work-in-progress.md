@@ -51,8 +51,8 @@ has changed what goes over USB.
 - Image selection handling moved from the panel into
   [src/image/prepare.ts](../src/image/prepare.ts). The preview decoder `rgb565ToRgba` sits beside
   the encoder in [src/image/rgb565.ts](../src/image/rgb565.ts).
-- `LightingPanel` is split into smaller components: sleep settings, colour control, effect
-  picker and level slider.
+- `LightingPanel` is split into smaller components. The sleep settings, colour control and effect
+  picker have their own files in [src/ui/](../src/ui/).
 - Arrow-key navigation (`neighbouringKeyId`) and key positions (`keyCentre`) moved into the
   layout module.
 - [src/ui/text.ts](../src/ui/text.ts) adds `classNames`, `plural` and `errorMessage`, which
@@ -106,8 +106,8 @@ These are listed in detail in [learnings/lighting.md](learnings/lighting.md):
 
 ### Planned but not started
 
-[code-quality-plan.md](code-quality-plan.md) covers `CONTRIBUTING.md`, `AGENTS.md`, TypeScript
-strict mode, CI format checks and Playwright tests with mocked WebHID.
+[code-quality-plan.md](code-quality-plan.md) covers `CONTRIBUTING.md`, `AGENTS.md`
+and Playwright tests with mocked WebHID.
 
 ## Resuming
 

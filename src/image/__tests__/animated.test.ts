@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { RGB565_FRAME_BYTES } from "../../protocol/constants";
 import { inspectWebP, isAnimatedWebP, processAnimatedImage } from "../animated";
 
-function makeThreeFrameGif(): Uint8Array {
+function makeThreeFrameGif(): Uint8Array<ArrayBuffer> {
   const width = 200;
   const height = 100;
   const encoder = new GIFEncoder(width, height);
@@ -29,7 +29,7 @@ function makeThreeFrameGif(): Uint8Array {
   return new Uint8Array(encoder.out.getData());
 }
 
-function makeWebPContainer(animated: boolean, frameCount = 0): Uint8Array {
+function makeWebPContainer(animated: boolean, frameCount = 0): Uint8Array<ArrayBuffer> {
   const chunks: Array<{ kind: string; payload: Uint8Array }> = [];
   const vp8x = new Uint8Array(10);
   if (animated) vp8x[0] = 0x02;
@@ -249,7 +249,7 @@ describe("animation consistency", () => {
     for (const color of ["#ff0000", "#0000ff"]) {
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, width, height);
-      encoder.addFrame(ctx as unknown as CanvasRenderingContext2D);
+      encoder.addFrame(ctx);
     }
     encoder.finish();
     const file = new File([new Uint8Array(encoder.out.getData())], "flip.gif", {

@@ -21,7 +21,7 @@ describe("WebHIDDeviceController", () => {
 
     const controller = new WebHIDDeviceController();
     await controller.connect();
-    const result = controller.receiveFeatureReport(0);
+    const result = controller.receiveFeatureReport();
     await vi.advanceTimersByTimeAsync(300);
 
     await expect(result).resolves.toBeNull();

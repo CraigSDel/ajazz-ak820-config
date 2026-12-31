@@ -24,7 +24,7 @@ function isAk820Pro(device: HIDDevice): boolean {
   return device.vendorId === AJAZZ_VENDOR_ID && AK820_PRO_PRODUCT_IDS.includes(device.productId);
 }
 
-function isWebHidSupported(): boolean {
+export function isWebHidSupported(): boolean {
   return typeof navigator !== "undefined" && "hid" in navigator;
 }
 

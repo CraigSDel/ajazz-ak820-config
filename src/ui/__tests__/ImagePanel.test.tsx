@@ -23,6 +23,12 @@ function renderPanel(controller: MockDeviceController) {
   );
 }
 
+function dropFile(view: ReturnType<typeof renderPanel>, file: File): void {
+  fireEvent.drop(view.getByRole("region", { name: /Drop image files here/ }), {
+    dataTransfer: { files: [file] },
+  });
+}
+
 /** Decoding an image needs real time, so call this once the image is ready. */
 async function upload(view: ReturnType<typeof renderPanel>): Promise<void> {
   vi.useFakeTimers();
@@ -134,6 +140,26 @@ describe("ImagePanel", () => {
     expect(ctrl.sent.filter(({ kind }) => kind === "feature")).toHaveLength(3);
   });
 
+  test("reports a cancelled upload and never saves it", async () => {
+    const ctrl = new MockDeviceController();
+    await ctrl.connect();
+    const view = renderPanel(ctrl);
+    dropFile(view, new File([pngBytes()], "sunset.png", { type: "image/png" }));
+    await waitFor(() => expect(view.getByRole("status").textContent).toContain("1 image ready"));
+    vi.spyOn(ctrl, "waitForDataInputReport").mockImplementationOnce(async () => {
+      fireEvent.click(view.getByRole("button", { name: "Cancel upload" }));
+      return new DataView(Uint8Array.from([0x01, 0x5a, 0x02, 0x00]).buffer);
+    });
+
+    await upload(view);
+
+    expect(view.getByRole("status").textContent).toMatch(/^Upload cancelled/);
+    expect(ctrl.sent.filter(({ kind }) => kind === "output")).toHaveLength(1);
+    // Only the first two commands: the save command never follows.
+    expect(ctrl.sent.filter(({ kind }) => kind === "feature")).toHaveLength(2);
+    expect(view.getByRole("button", { name: "Upload image to keyboard" })).toBeTruthy();
+  });
+
   test("uploads an animation with its frame timing", async () => {
     const ctrl = new MockDeviceController();
     await ctrl.connect();
@@ -156,7 +182,7 @@ describe("ImagePanel", () => {
   });
 });
 
-function makeGif(frameCount: number, delayMs: number): Uint8Array {
+function makeGif(frameCount: number, delayMs: number): Uint8Array<ArrayBuffer> {
   const encoder = new GIFEncoder(16, 16);
   encoder.start();
   encoder.setDelay(delayMs);
@@ -165,7 +191,7 @@ function makeGif(frameCount: number, delayMs: number): Uint8Array {
   for (let frame = 0; frame < frameCount; frame++) {
     ctx.fillStyle = `hsl(${(frame * 15) % 360} 80% 50%)`;
     ctx.fillRect(0, 0, 16, 16);
-    encoder.addFrame(ctx as unknown as CanvasRenderingContext2D);
+    encoder.addFrame(ctx);
   }
   encoder.finish();
   return new Uint8Array(encoder.out.getData());
@@ -189,7 +215,7 @@ function mockPresetFetch(fileName: string) {
   return preset;
 }
 
-function pngBytes(): Uint8Array {
+function pngBytes(): Uint8Array<ArrayBuffer> {
   const canvas = createCanvas(64, 32);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#cc6633";
