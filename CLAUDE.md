@@ -32,6 +32,7 @@ The specification is `docs/features.md` for scope, and `docs/learnings/` and `do
 - Before adding code, look for code to delete or reuse, or a feature of the browser, Preact or a current dependency.
 - Build only what is needed now: no speculative options, layers or extension points.
 - Never save lines by dropping validation, error handling, tests or clear names.
+- Docs and agent instructions describe what is true now. Never commit status reports, such as test counts or uncommitted work: Git and the checks show those. Name only files that exist.
 - Remove what a change replaces or stops using, including tests, styles, fixtures and docs. Search the whole repo for the name first. Code that only tests use is unused.
 
 ## Correctness
@@ -45,7 +46,7 @@ The specification is `docs/features.md` for scope, and `docs/learnings/` and `do
 ## Finding code and handling output
 
 - "Project structure" in `README.md` maps the folders. Then search with `rg`, and read only the line ranges you need.
-- The docs can lag behind the code, `docs/work-in-progress.md` in particular. Check behaviour in the code.
+- The docs can lag behind the code. Check behaviour in the code, and report a doc that you find is wrong.
 - Never read `package-lock.json` or `src/__tests__/fixtures/wire-golden.json` whole: use `jq` or `rg`.
 - Send long output to a file under `.run/` and read only the failures and totals.
 - `npm` and `npx` may be blocked in the shell. Use `command npm`, or run tools directly: `node_modules/.bin/vitest run PATH`.
@@ -54,5 +55,5 @@ The specification is `docs/features.md` for scope, and `docs/learnings/` and `do
 ## Before you finish
 
 1. Review your own diff against this file and the rules that apply. Look for repetition, unclear names, leftovers, unintended changes in behaviour, and tests or docs that no longer match.
-2. Run `scripts/check.sh`: tests with coverage, lint, format and build. Full logs are in `.run/checks/`.
+2. Run `scripts/check.sh`: tests with coverage, lint, format, build, and a search for unused exports and CSS custom properties. Full logs are in `.run/checks/`.
 3. Report every check that failed or was not run.

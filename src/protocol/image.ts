@@ -7,7 +7,7 @@ const IMAGE_CFG_SUBCOMMAND = 0x03;
 const FRAME_HEADER_BYTES = 256;
 
 /** Every data chunk is acknowledged with an input report starting with these bytes. */
-export const IMAGE_ACK_PREFIX = [0x01, 0x5a, 0x02, 0x00] as const;
+const IMAGE_ACK_PREFIX = [0x01, 0x5a, 0x02, 0x00] as const;
 
 export function isImageAcknowledgement(data: DataView): boolean {
   if (data.byteLength < IMAGE_ACK_PREFIX.length) return false;

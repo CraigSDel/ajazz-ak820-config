@@ -9,7 +9,7 @@ export type Packet = Uint8Array;
 export const PACKET_LENGTH = 64;
 
 /** First byte of every command packet. */
-export const COMMAND_PREFIX = 0x04;
+const COMMAND_PREFIX = 0x04;
 
 export const Command = {
   Save: 0x02,

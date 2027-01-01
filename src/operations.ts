@@ -121,7 +121,7 @@ export async function setLightingSleepTime(
   await sleep(POST_SAVE_DELAY_MS);
 }
 
-export type UploadOptions = {
+type UploadOptions = {
   onProgress: ProgressCallback;
   /** Aborting stops before the next chunk; the keyboard keeps its previous image. */
   signal?: AbortSignal;

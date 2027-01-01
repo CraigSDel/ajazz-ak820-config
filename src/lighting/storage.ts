@@ -9,7 +9,7 @@ import { buildLightingSleepPackets, type LightingSleepTime } from "../protocol/l
  */
 const STORAGE_KEY = "ak820-pro-last-sent-lighting-v1";
 
-export type SentLightingState = {
+type SentLightingState = {
   config?: LightingConfig;
   sleepTime?: LightingSleepTime;
 };

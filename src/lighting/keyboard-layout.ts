@@ -115,6 +115,17 @@ export const AK820_LED_POSITIONS: readonly LedPosition[] = LED_COLUMNS.flatMap((
   columns.map((column) => ({ row, column })),
 );
 
+/** LED columns left of this one belong to the left half of the keyboard. */
+const RIGHT_HALF_FIRST_COLUMN = 8;
+
+export type KeyboardHalf = "left" | "right";
+
+/** The half of the keyboard that shows the whole of a key when it is enlarged. */
+export function keyboardHalf(keyId: number): KeyboardHalf {
+  const index = AK820_LIGHTING_KEYS.findIndex((key) => key.id === keyId);
+  return AK820_LED_POSITIONS[index].column < RIGHT_HALF_FIRST_COLUMN ? "left" : "right";
+}
+
 export type ArrowKey = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown";
 
 const keyWidth = (key: LightingKey) => key.width ?? 1;

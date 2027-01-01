@@ -2,7 +2,7 @@ import { MAX_TFT_FRAMES, SCREEN_HEIGHT, SCREEN_WIDTH } from "../protocol/constan
 import { containResize, type RgbColor } from "./resize";
 import { rgb888ToRgb565 } from "./rgb565";
 
-export type AnimatedImage = {
+type AnimatedImage = {
   frames: Uint8Array[];
   delaysMs: number[];
 };

@@ -87,7 +87,7 @@ export function LightingPanel() {
             Choose a numbered effect or paint an exact static layout on the same keyboard.
           </p>
         </div>
-        <fieldset className="lighting-mode-switch">
+        <fieldset className="segmented-control">
           <legend className="visually-hidden">Lighting editing mode</legend>
           {EDITING_MODES.map(([mode, label]) => (
             <button
@@ -108,13 +108,9 @@ export function LightingPanel() {
           <>
             {selectedEffect.reactive && "Press a key on the preview to see this effect · "}
             The preview approximates each animation · nothing is sent until you apply.
-            <span className="mobile-pan-hint"> Swipe sideways to inspect every key.</span>
           </>
         ) : (
-          <>
-            Click or drag to paint · use arrow keys to move · Apply starts live RGB.
-            <span className="mobile-pan-hint"> Swipe sideways to reach every key.</span>
-          </>
+          "Click or drag to paint · use arrow keys to move · Apply starts live RGB."
         )}
       </p>
       {editingMode === "effects" && (

@@ -214,7 +214,7 @@ export function EffectValidation({
   );
 }
 
-export function buildEffectReport(
+function buildEffectReport(
   observations: Observations,
   generatedAt = new Date().toISOString(),
 ): string {

@@ -281,6 +281,17 @@ describe("LightingPanel", () => {
     expect(view.getByLabelText("Lighting sleep timeout")).toBeTruthy();
   });
 
+  test.each([
+    ["closed on a narrow screen", true, false],
+    ["open on a wide screen", false, true],
+  ])("starts with lighting sleep %s", async (_state, narrow, open) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: narrow && query.includes("max-width"),
+    }));
+    const view = await renderPanel();
+    expect(view.getByText("Lighting sleep").closest("details")?.open).toBe(open);
+  });
+
   test("moves the preview the way the direction says", async () => {
     const view = await renderPanel();
     selectEffect(view, "Flowing");

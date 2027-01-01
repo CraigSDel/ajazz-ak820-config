@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
+import type { ComponentChildren } from "preact";
 import { afterEach, describe, expect, test } from "vitest";
 import { DeviceSessionProvider, useDeviceSession } from "../DeviceSession";
 import { MockDeviceController } from "../mock-controller";
@@ -29,17 +30,20 @@ function SessionProbe({ firstWork }: { firstWork: () => Promise<void> }) {
   );
 }
 
+async function renderConnected(children: ComponentChildren) {
+  const controller = new MockDeviceController();
+  await controller.connect();
+  const view = render(
+    <DeviceSessionProvider controller={controller}>{children}</DeviceSessionProvider>,
+  );
+  return { controller, view };
+}
+
 describe("DeviceSessionProvider", () => {
   test("rejects overlapping operations and releases the lock after completion", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     let finish: () => void = () => {};
     const work = () => new Promise<void>((resolve) => (finish = resolve));
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <SessionProbe firstWork={work} />
-      </DeviceSessionProvider>,
-    );
+    const { view } = await renderConnected(<SessionProbe firstWork={work} />);
 
     fireEvent.click(view.getByRole("button", { name: "first" }));
     expect(view.getByText("lighting")).toBeTruthy();
@@ -52,14 +56,8 @@ describe("DeviceSessionProvider", () => {
   });
 
   test("releases the lock when an operation fails or times out", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     const work = () => Promise.reject(new Error("Operation timed out"));
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <SessionProbe firstWork={work} />
-      </DeviceSessionProvider>,
-    );
+    const { view } = await renderConnected(<SessionProbe firstWork={work} />);
 
     fireEvent.click(view.getByRole("button", { name: "first" }));
     await waitFor(() => expect(document.body.dataset.firstError).toMatch(/timed out/));
@@ -71,14 +69,8 @@ describe("DeviceSessionProvider", () => {
   });
 
   test("clears an active operation after physical disconnect", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     const work = () => new Promise<void>(() => {});
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <SessionProbe firstWork={work} />
-      </DeviceSessionProvider>,
-    );
+    const { controller, view } = await renderConnected(<SessionProbe firstWork={work} />);
 
     fireEvent.click(view.getByRole("button", { name: "first" }));
     expect(view.getByText("lighting")).toBeTruthy();
@@ -87,15 +79,9 @@ describe("DeviceSessionProvider", () => {
   });
 
   test("does not publish operation success after a physical disconnect", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     let finish: () => void = () => {};
     const work = () => new Promise<void>((resolve) => (finish = resolve));
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <SessionProbe firstWork={work} />
-      </DeviceSessionProvider>,
-    );
+    const { controller, view } = await renderConnected(<SessionProbe firstWork={work} />);
 
     fireEvent.click(view.getByRole("button", { name: "first" }));
     await controller.disconnect();
@@ -107,19 +93,13 @@ describe("DeviceSessionProvider", () => {
   });
 
   test("background operations hold the lock without publishing activeOperation", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     const captured: { session?: ReturnType<typeof useDeviceSession> } = {};
     function Capture() {
       const session = useDeviceSession();
       captured.session = session;
       return <p>{session.activeOperation ?? "idle"}</p>;
     }
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <Capture />
-      </DeviceSessionProvider>,
-    );
+    const { view } = await renderConnected(<Capture />);
 
     const session = captured.session;
     if (!session) throw new Error("session not captured");
@@ -148,13 +128,9 @@ describe("DeviceSessionProvider", () => {
   });
 
   test("asks before leaving the page while a write is in progress", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
     let finish: () => void = () => {};
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <SessionProbe firstWork={() => new Promise<void>((resolve) => (finish = resolve))} />
-      </DeviceSessionProvider>,
+    const { view } = await renderConnected(
+      <SessionProbe firstWork={() => new Promise<void>((resolve) => (finish = resolve))} />,
     );
 
     const unload = () => {

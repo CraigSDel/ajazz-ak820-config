@@ -111,16 +111,20 @@ reconnection works.
 With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
 1440 px wide, and at 200% zoom.
 
-1. Confirm the header shows the tabs and the connection text, with the tabs on
-   a second row at 620 px and below.
-2. Scroll Lighting in both modes and confirm Apply stays visible while the
-   controls scroll.
+1. Confirm the header shows the tabs and the connection text, with the tabs in
+   a bar at the bottom of the screen at 620 px and below.
+2. In Chrome or Edge, scroll Lighting in both modes and confirm Apply stays
+   visible while the controls scroll. At 620 px and below, confirm the effect
+   preview stays visible too.
 3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
    effect controls otherwise. Confirm the Device cards sit side by side only
    above 1024 px.
 4. Tab through every control, and open the effect list near the bottom of the
    screen.
-5. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
+5. On a touch screen at 620 px or below, open Per-key, choose Left and then
+   Right, and drag a finger across several keys. Confirm each one is painted and
+   the page does not scroll.
+6. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
    forwards and backwards through every control again. To make Apply fail,
    connect the keyboard and unplug it while the transfer runs, or use a browser
    stub; skip this step if you cannot.

@@ -1,7 +1,6 @@
 /* Responsive hardening -------------------------------------------------------
    The product stage adapts at content-pressure points instead of assuming a
-   handful of device sizes. Keep page chrome fluid and contain the one element
-   that has a legitimate minimum width: the physical keyboard preview. */
+   handful of device sizes. */
 :root {
   --page-gutter: clamp(0.75rem, 3vw, 1.5rem);
 }
@@ -10,15 +9,6 @@
 .custom-lighting,
 .display-panel {
   min-inline-size: 0;
-}
-
-.keyboard-preview {
-  overscroll-behavior-inline: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.mobile-pan-hint {
-  display: none;
 }
 
 @media (max-width: 880px) {
@@ -58,33 +48,14 @@
     border-radius: clamp(18px, 5vw, 22px);
   }
 
-  .lighting-mode-switch {
+  .segmented-control {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .lighting-mode-switch button {
+  .segmented-control button {
     min-width: 0;
     width: 100%;
-  }
-
-  .keyboard-preview:not(.is-per-key) {
-    overflow: hidden;
-  }
-
-  .keyboard-preview.is-per-key {
-    scrollbar-color: rgb(255 255 255 / 30%) transparent;
-    scrollbar-width: thin;
-  }
-
-  .keyboard-preview.is-per-key::-webkit-scrollbar {
-    display: block;
-    height: 4px;
-  }
-
-  .keyboard-preview.is-per-key::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: rgb(255 255 255 / 30%);
   }
 
   .display-header {
@@ -92,42 +63,7 @@
   }
 
   .display-device-preview canvas {
-    width: min(72vw, 16rem);
-  }
-}
-
-@media (min-width: 360px) and (max-width: 419px) {
-  .keyboard-preview:not(.is-per-key) .keyboard-deck,
-  .keyboard-preview:not(.is-per-key) > p {
-    zoom: 0.52;
-  }
-}
-
-@media (min-width: 420px) and (max-width: 479px) {
-  .keyboard-preview:not(.is-per-key) .keyboard-deck,
-  .keyboard-preview:not(.is-per-key) > p {
-    zoom: 0.62;
-  }
-}
-
-@media (min-width: 480px) and (max-width: 539px) {
-  .keyboard-preview:not(.is-per-key) .keyboard-deck,
-  .keyboard-preview:not(.is-per-key) > p {
-    zoom: 0.72;
-  }
-}
-
-@media (min-width: 540px) and (max-width: 599px) {
-  .keyboard-preview:not(.is-per-key) .keyboard-deck,
-  .keyboard-preview:not(.is-per-key) > p {
-    zoom: 0.82;
-  }
-}
-
-@media (min-width: 600px) and (max-width: 620px) {
-  .keyboard-preview:not(.is-per-key) .keyboard-deck,
-  .keyboard-preview:not(.is-per-key) > p {
-    zoom: 0.94;
+    width: min(45vw, 11rem);
   }
 }
 
@@ -145,13 +81,23 @@
   }
 }
 
+@media (max-width: 620px), (pointer: coarse) {
+  .color-presets button {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
 @media (pointer: coarse) {
   button,
   .primary-action,
   .secondary-action,
   .file-control,
   select,
-  input:not([type="color"]):not([type="range"]) {
+  input:not([type="checkbox"]):not([type="color"]):not([type="range"]),
+  .segmented-control button {
     min-height: 2.75rem;
   }
 

@@ -20,7 +20,7 @@ export type PreparedImages = {
 };
 
 /** How long each still image shows when several are combined into an animation. */
-export const STILL_FRAME_DELAY_MS = 500;
+const STILL_FRAME_DELAY_MS = 500;
 const MAX_SELECTION_BYTES = 50 * 1024 * 1024;
 
 const MIME_TYPE_BY_EXTENSION: Record<string, string> = {

@@ -1,6 +1,6 @@
 import { MAX_FRAME_DELAY_MS, MAX_TFT_FRAMES } from "../protocol/constants";
 
-export type FittedTiming = {
+type FittedTiming = {
   frames: Uint8Array[];
   delaysMs: number[];
   /** Frames whose hold time was preserved by repeating them. */

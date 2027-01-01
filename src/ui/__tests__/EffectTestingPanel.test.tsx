@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from "@testing-library/preact";
+import type { ComponentChildren } from "preact";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
@@ -14,15 +15,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+async function renderConnected(panel: ComponentChildren) {
+  const controller = new MockDeviceController();
+  await controller.connect();
+  const view = render(
+    <DeviceSessionProvider controller={controller}>{panel}</DeviceSessionProvider>,
+  );
+  return { controller, view };
+}
+
 describe("EffectTestingPanel", () => {
   test("never writes to the keyboard just by being opened", async () => {
-    const controller = new MockDeviceController();
-    await controller.connect();
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <EffectTestingPanel />
-      </DeviceSessionProvider>,
-    );
+    const { controller, view } = await renderConnected(<EffectTestingPanel />);
     await finishOperation();
     expect(controller.sent).toHaveLength(0);
     expect(view.getByRole("button", { name: "Apply to keyboard" })).toBeTruthy();
@@ -40,24 +44,16 @@ describe("EffectTestingPanel", () => {
 
   test("uses the exact same lighting transaction as the Lighting workspace", async () => {
     localStorage.clear();
-    const lightingController = new MockDeviceController();
-    await lightingController.connect();
-    const lighting = render(
-      <DeviceSessionProvider controller={lightingController}>
-        <LightingPanel />
-      </DeviceSessionProvider>,
+    const { controller: lightingController, view: lighting } = await renderConnected(
+      <LightingPanel />,
     );
     fireEvent.click(lighting.getByRole("button", { name: "Apply to keyboard" }));
     await finishOperation();
     expect(lightingController.sent).toHaveLength(10);
     lighting.unmount();
 
-    const testingController = new MockDeviceController();
-    await testingController.connect();
-    const testing = render(
-      <DeviceSessionProvider controller={testingController}>
-        <EffectTestingPanel />
-      </DeviceSessionProvider>,
+    const { controller: testingController, view: testing } = await renderConnected(
+      <EffectTestingPanel />,
     );
     fireEvent.click(testing.getByRole("button", { name: "Apply to keyboard" }));
     await finishOperation();
@@ -72,13 +68,7 @@ describe("EffectTestingPanel", () => {
     vi.spyOn(localStorage, "setItem").mockImplementation(() => {
       throw new DOMException("Storage is blocked", "SecurityError");
     });
-    const controller = new MockDeviceController();
-    await controller.connect();
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <EffectTestingPanel />
-      </DeviceSessionProvider>,
-    );
+    const { view } = await renderConnected(<EffectTestingPanel />);
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
     await finishOperation();
     fireEvent.click(view.getByRole("button", { name: /^Works/ }));
@@ -89,13 +79,7 @@ describe("EffectTestingPanel", () => {
 
   test("records a result and selects and applies the next untested effect", async () => {
     localStorage.clear();
-    const controller = new MockDeviceController();
-    await controller.connect();
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <EffectTestingPanel />
-      </DeviceSessionProvider>,
-    );
+    const { controller, view } = await renderConnected(<EffectTestingPanel />);
 
     const works = view.getByRole("button", { name: /Works/ }) as HTMLButtonElement;
     // Results can't be recorded for an effect that was never shown.
@@ -126,13 +110,7 @@ describe("EffectTestingPanel", () => {
 
   test("reattempts the selected RGB effect and records it in the exported result", async () => {
     localStorage.clear();
-    const controller = new MockDeviceController();
-    await controller.connect();
-    const view = render(
-      <DeviceSessionProvider controller={controller}>
-        <EffectTestingPanel />
-      </DeviceSessionProvider>,
-    );
+    const { controller, view } = await renderConnected(<EffectTestingPanel />);
 
     fireEvent.click(view.getByRole("button", { name: "Apply to keyboard" }));
     await finishOperation();

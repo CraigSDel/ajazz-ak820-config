@@ -1,6 +1,6 @@
-export type Endianness = "le" | "be";
+type Endianness = "le" | "be";
 
-export type Rgb565Options = {
+type Rgb565Options = {
   /**
    * Apply 4×4 ordered (Bayer) dithering before truncating to 5/6/5 bits.
    * Ordered dithering is position-stable, so animations don't shimmer, and

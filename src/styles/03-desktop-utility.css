@@ -6,18 +6,12 @@
   --warning: #9a6700;
 
   --bg: var(--bg-canvas);
-  --surface-1: var(--bg-functional);
   --surface-2: var(--bg-content);
-  --surface-3: var(--bg-elevated);
   --border: var(--separator);
   --text: var(--label-primary);
   --muted: var(--label-secondary);
   --accent: var(--tint);
-  --accent-strong: var(--tint-hover);
   --radius-sm: var(--radius-control);
-  --radius-md: var(--radius-group);
-  --radius-lg: var(--radius-pane);
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 4%), 0 12px 32px rgb(0 0 0 / 6%);
   font:
     400 100% / 1.45 system-ui,
     -apple-system,
@@ -29,10 +23,6 @@
 html,
 body {
   min-width: 0;
-}
-
-body {
-  background-image: none;
 }
 
 button {
@@ -86,15 +76,9 @@ textarea:focus-visible,
   backdrop-filter: none;
 }
 
-.lighting-mode-switch button {
+.segmented-control button {
   padding: 0.25rem 0.7rem;
   font-size: 0.78rem;
-}
-
-.settings-card,
-.sleep-section,
-.custom-simple-tools {
-  box-shadow: none;
 }
 
 .settings-card-heading,
@@ -150,7 +134,6 @@ textarea {
 .file-control,
 .custom-color-control > span,
 .image-preset {
-  border-color: var(--separator);
   box-shadow: none;
 }
 
@@ -205,12 +188,10 @@ textarea {
     --bg-canvas: #000000;
     --bg-content: #1c1c1e;
     --bg-elevated: #2c2c2e;
-    --bg-functional: rgb(36 36 38 / 86%);
     --label-primary: #f5f5f7;
     --label-secondary: #a1a1a6;
     --separator: rgb(235 235 245 / 18%);
     --tint: #0a84ff;
-    --tint-hover: #409cff;
     --danger: #ff453a;
     --success: #30d158;
     --warning: #ffd60a;
@@ -243,7 +224,7 @@ textarea {
     background: var(--bg-elevated);
   }
 
-  .lighting-mode-switch button.is-active {
+  .segmented-control button.is-active {
     background: #636366;
   }
 
@@ -285,16 +266,6 @@ textarea {
     border-radius: var(--radius-group);
   }
 
-  .keyboard-preview {
-    max-width: 100%;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .keyboard-preview::-webkit-scrollbar {
-    display: none;
-  }
-
   .display-panel {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -306,16 +277,6 @@ textarea {
 
   .risk-notice {
     margin-top: 0.9rem;
-  }
-}
-
-@media (pointer: coarse) {
-  button,
-  select,
-  input:not([type="range"]):not([type="color"]),
-  .effect-picker summary,
-  .file-control {
-    min-height: 2.75rem;
   }
 }
 

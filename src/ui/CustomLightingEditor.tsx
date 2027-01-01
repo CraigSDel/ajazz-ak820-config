@@ -5,6 +5,7 @@ import { hexToRgb } from "../lighting/color";
 import { applyCustomLighting } from "../lighting/custom";
 import { CUSTOM_LED_COUNT } from "../protocol/constants";
 import type { RGBColor } from "../protocol/lighting";
+import { NarrowScreenDetails } from "./NarrowScreenDetails";
 import { errorMessage } from "./text";
 
 const BLACK: RGBColor = { red: 0, green: 0, blue: 0 };
@@ -120,11 +121,13 @@ export function useCustomLightingEditor(active = true) {
         </span>
       </div>
 
-      <p className="effect-behavior" role="note">
-        The keyboard does not store custom per-key layouts, so this page streams your colors while
-        Per-key is open and this tab is in front. Browsers slow background tabs, so the keyboard
-        returns to its saved effect if you switch away, stop live RGB or leave Per-key.
-      </p>
+      <NarrowScreenDetails className="effect-behavior" summary="How live lighting works">
+        <p role="note">
+          The keyboard does not store custom per-key layouts, so this page streams your colors while
+          Per-key is open and this tab is in front. Browsers slow background tabs, so the keyboard
+          returns to its saved effect if you switch away, stop live RGB or leave Per-key.
+        </p>
+      </NarrowScreenDetails>
 
       <div className="custom-simple-tools">
         <label className="custom-color-control">
