@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 'unsafe-inline' styles: see the root index.html. This page has no scripts of its own;
+         script-src 'self' only lets Vite's dev server reload it. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/index.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About the AJAZZ AK820 Pro Configurator: features and setup</title>
+    <meta
+      name="description"
+      content="Change the RGB lighting, screen image and clock of a wired AJAZZ AK820 Pro keyboard from Chrome or Edge on Windows, macOS or Linux. Free, open source, nothing to install."
+    />
+    <link rel="canonical" href="https://ajazz-ak820.github.io/about/" />
+  </head>
+  <body>
+    <main class="about-page">
+      <h1>About the AJAZZ AK820 Pro Configurator</h1>
+      <p>
+        A free, open-source web app that changes the lighting, screen image and clock of an AJAZZ
+        AK820 Pro keyboard. It runs in your browser and talks to the keyboard over USB with WebHID,
+        so there is no driver or app to install, on Windows, macOS or Linux.
+      </p>
+      <p><a href="../">Open the configurator</a></p>
+
+      <h2>What it can do</h2>
+      <ul>
+        <li>
+          <strong>RGB lighting:</strong> choose from 20 lighting modes, and set the colour,
+          brightness, speed, direction and sleep timer. Painting individual keys is experimental.
+        </li>
+        <li>
+          <strong>TFT screen:</strong> upload a PNG, JPEG or WebP image, an animated GIF or WebP, or
+          a sequence of images to the 128 × 128 screen. Images are scaled to fit.
+        </li>
+        <li>
+          <strong>Clock:</strong> set the keyboard’s clock from your computer’s time, automatically
+          on connection or when you ask.
+        </li>
+      </ul>
+      <p>It cannot remap keys or record macros.</p>
+
+      <h2>What you need</h2>
+      <ul>
+        <li>
+          The original AJAZZ AK820 Pro with the TFT screen (USB ID <code>0c45:8009</code>). The Max,
+          HE, V2 and Sonix-based models are not supported.
+        </li>
+        <li>
+          A USB-C cable that carries data, with the keyboard in wired mode. Settings cannot be sent
+          over Bluetooth or the 2.4 GHz receiver.
+        </li>
+        <li>
+          Chrome, Edge, Opera or Arc on a computer. Phones, Safari and Firefox can open the site but
+          cannot connect to the keyboard.
+        </li>
+      </ul>
+
+      <h2>How to connect the keyboard</h2>
+      <ol>
+        <li>Plug in the keyboard with the USB-C cable and set its mode switch to wired.</li>
+        <li><a href="../">Open the configurator</a> in Chrome or Edge.</li>
+        <li>
+          Select <strong>Device</strong>, then <strong>Connect keyboard</strong>, and choose the
+          keyboard in the browser’s prompt.
+        </li>
+        <li>Open <strong>Lighting</strong> or <strong>Display</strong> and make your changes.</li>
+      </ol>
+
+      <h2>Privacy</h2>
+      <p>
+        There is no account. Images are processed in your browser and sent only to your keyboard, not
+        to a server.
+      </p>
+
+      <h2>Before you use it</h2>
+      <p>
+        This is an independent community project. It is not affiliated with or endorsed by AJAZZ. It
+        sends reverse-engineered commands directly to your keyboard, so use it at your own risk, and
+        do not unplug the keyboard while an operation is running. The app cannot read or restore the
+        keyboard’s previous settings.
+      </p>
+
+      <h2>Help and source code</h2>
+      <p>
+        Troubleshooting steps, the source code and the MIT licence are in the
+        <a href="https://github.com/ajazz-ak820/ajazz-ak820.github.io">project on GitHub</a>.
+      </p>
+    </main>
+  </body>
+</html>

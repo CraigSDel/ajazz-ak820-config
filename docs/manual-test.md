@@ -1,74 +1,145 @@
-# Manual Test Plan — AK820 Pro Configurator
+# AK820 Pro manual test plan
 
-Run with the real keyboard plugged in via USB-C (wired mode preferred for first test).
+Use the original AK820 Pro in wired USB-C mode (`0x0c45:0x8009`) with a current
+Chromium browser. Do not test through Bluetooth or the 2.4 GHz receiver.
 
-## Pre-flight
+## 1. Connection and time
 
-- Browser: Chrome stable (>= 134) or Edge stable.
-- Keyboard: AJAZZ AK820 Pro, plugged in via USB-C, **wired mode** switch.
-- Dev server running (`npm run dev`) and page open at `http://localhost:5173/ajazz-ak820-config/`.
+1. Connect the keyboard from the Device workspace.
+2. Confirm the UI reports **Keyboard connected**.
+3. Click **Sync now** and check the TFT clock.
+4. Reload the page, then unplug and replug the cable.
 
-## Tests
+Pass: connection succeeds, the clock updates without a disconnect or transfer
+error, and the app reconnects by itself after the reload and the replug.
 
-### T1 — Connection
+## 2. TFT images
 
-1. Click **Connect keyboard**.
-2. WebHID picker appears; select "AJAZZ AK820 Pro" (or equivalent label).
-3. UI shows "Status: Connected".
+1. Upload a square PNG.
+2. Upload a wide PNG and confirm the whole image remains visible with padding.
+3. Upload a short animated GIF or WebP.
+4. Clear the images, add two different images one at a time, and send them.
+5. During a second animation upload, disconnect the cable and confirm the app
+   reports failure and can reconnect.
 
-Pass criteria: no error toast, panels become enabled.
+Pass: static images match the preview, animation timing is reasonable,
+images added one at a time play in the order they were added, and the app
+recovers after interruption. Transparent padding should appear black.
 
-### T2 — Time sync
+## 3. Preset lighting canaries
 
-1. Click **Sync now** in the Time panel.
-2. Observe the TFT screen.
+In Lighting, test each of these three times before running the full sweep:
 
-Pass criteria: TFT clock updates to host system time within ~1 minute.
+1. Off
+2. Static, red, brightness 5
+3. Spectrum Cycle
+4. Glittering
 
-### T3 — Static image
+Pass: every canary works three consecutive times. Stop here if one fails; a
+full sweep would add noise rather than isolate the transport problem.
 
-1. Pick a PNG file ~512×512.
-2. Confirm the preview canvas shows the cropped 128×128 version.
-3. Click **Upload to keyboard**.
-4. Observe TFT.
+## 4. All preset effects
 
-Pass criteria: progress bar advances to 100%, image appears on TFT (orientation, colors, aspect should match preview).
+1. Open the **Testing** workspace. If it is hidden, set
+   `VITE_SHOW_HARDWARE_TESTING=true` and restart or rebuild.
+2. Select **Apply to keyboard** to send the current effect. Observe the
+   physical keyboard for at least one second.
+3. Record the visible motion, palette behavior, and whether color, speed, and
+   direction controls visibly change it. For reactive-looking effects, press
+   several physical keys.
+4. Compare the observation with the displayed frontend name and virtual preview,
+   then record Works, Wrong effect, or No lighting. Use the note to describe the
+   observed effect when the name or preview is wrong. An explicit application error is
+   shown on screen and should be resolved before recording a physical result.
+5. If the effect retains the previous state or needs another application, click
+   **Reattempt RGB**. Each click reapplies the selected mode and adds its
+   reapplication count to the saved/exported result.
+6. Saving a result automatically applies the next untested effect. Continue
+   until all 20 are recorded, then copy the full report.
 
-### T4 — Static image — non-square
+Pass: every protocol effect ID has a physical result and enough detail to correct
+its presentation metadata. An accepted command alone is not a pass.
 
-1. Pick a PNG that is 1000×400 (wide).
-2. Verify preview is a center-cropped square.
-3. Upload.
+## 5. Direction and preview
 
-Pass criteria: TFT shows the same crop as preview.
+1. Apply Scrolling with Up, then Down.
+2. Apply Rolling, then Rotating in one colour, each with Left, then Right.
+3. Apply Breath at speed 3 and time ten fades, from dark to dark.
+4. Apply Falling, Spectrum Cycle, Flowing, Explode, Launch and Shuttle in turn at
+   speed 3. Compare each with the preview. For Explode and Launch, press the same
+   key on the keyboard and on the preview.
 
-### T5 — Animated GIF
+Pass: movement matches each label, ten fades take about 38 seconds, and each
+effect has the shape, direction and pace of its preview. Record any that does not
+before changing the mapping or the preview. If ten fades take another time, all
+preview times are wrong by the same factor.
 
-1. Pick a small GIF (~3-10 frames).
-2. Preview shows first frame.
-3. Upload.
+## 6. Sleep
 
-Pass criteria: TFT animates with timings approximately matching the GIF.
+1. Apply a one-minute lighting timeout.
+2. Leave the keyboard untouched.
 
-### T6 — Disconnect mid-upload
+Pass: lighting turns off after approximately one minute and wakes normally.
 
-1. Start uploading a GIF (T5).
-2. Unplug USB during upload.
-3. UI shows error, progress halts.
-4. Re-plug, click Connect, retry upload.
+## 7. Experimental per-key RGB
 
-Pass criteria: app recovers cleanly; second upload succeeds.
+Connect the AK820 Pro in wired mode before continuing.
 
-### T7 — Re-visit
+1. Select a known built-in lighting effect so it can be restored manually.
+2. Paint only Esc red and apply.
+3. Repeat with Q, Space, arrows, Delete, Home, Page Up,
+   and Page Down.
+4. Test Fill all and Clear all.
+5. Restore the original built-in effect manually.
+6. Reload and power-cycle to record persistence.
 
-1. Close the tab.
-2. Reopen the URL.
-3. Click Connect.
+Pass: visual keys map to physical LEDs, editing causes no traffic before Apply,
+the custom layout remains active while the Per-key panel is open, and leaving
+the panel restores the firmware's previous lighting mode.
 
-Pass criteria: no permission re-prompt (origin-scoped permission persists).
+## 8. Shared-operation safety
 
-## Known protocol risks
+1. Start a large animation upload.
+2. Confirm time, lighting, sleep, and connection actions are disabled.
+3. Repeat while disconnecting the keyboard.
 
-The protocol byte layouts in `src/protocol/image.ts` use the AKS075/Windows-driver framing (sub-command `0x03`, 4096-byte chunks, 256-byte frame header). If T3/T4/T5 fail, the alternative gohv/AK820-Pro framing is documented in `docs/protocol-notes.md` under "gohv / AK820 Pro alternate framing" (sub-command `0x02`, 4123-byte chunks, no 256-byte header, plus a `FINISH` packet `04 F0` at the end). Adjusting `src/protocol/image.ts` to that framing requires updating the corresponding fixture in `src/protocol/__tests__/`.
+Pass: operations never overlap, the active operation clears after failure, and
+reconnection works.
 
-If T2 fails, the time-sync layout is unambiguous across all three reference repos — first check WebHID permission and that the keyboard is in wired mode, not the keyboard protocol.
+## 9. Layout
+
+With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
+1440 px wide, and at 200% zoom.
+
+1. Confirm the header shows the tabs and the connection text, with the tabs in
+   a bar at the bottom of the screen at 620 px and below.
+2. In Chrome or Edge, scroll Lighting in both modes and confirm Apply stays
+   visible while the controls scroll. At 620 px and below, confirm the effect
+   preview stays visible too.
+3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
+   effect controls otherwise. Confirm the Device cards sit side by side only
+   above 1024 px.
+4. Tab through every control, and open the effect list near the bottom of the
+   screen.
+5. On a touch screen at 620 px or below, open Per-key, choose Left and then
+   Right, and drag a finger across several keys. Confirm each one is painted and
+   the page does not scroll.
+6. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
+   forwards and backwards through every control again. To make Apply fail,
+   connect the keyboard and unplug it while the transfer runs, or use a browser
+   stub; skip this step if you cannot.
+
+Pass: the page never scrolls sideways, nothing sticky covers a focused control,
+and the effect list appears above the Apply bar.
+
+With the keyboard connected, apply one effect, a sleep timeout, a per-key
+layout (then Stop), one image and a clock sync.
+
+Pass: each result appears next to its button.
+
+## Known boundary
+
+Preset lighting uses the AK820 Pro feature-report transaction. Per-key RGB is a
+separate experimental protocol. TFT framing still combines AK820 Pro-specific
+and closely related AKS075 evidence; alternatives are preserved in
+[`protocol-notes.md`](protocol-notes.md) if physical display tests fail.

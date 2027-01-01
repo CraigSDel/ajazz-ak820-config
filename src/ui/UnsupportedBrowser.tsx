@@ -1,12 +1,17 @@
 export function UnsupportedBrowser() {
   return (
-    <div className="app">
-      <h1>AJAZZ AK820 Pro Configurator</h1>
+    <aside className="risk-notice browser-notice" aria-label="Browser support">
+      <span className="notice-icon" aria-hidden="true">
+        !
+      </span>
       <p>
-        This app requires the WebHID API, which is only available in
-        Chrome and Edge (Chromium-based browsers).
+        <strong>This site cannot change your keyboard in this browser</strong>
+        <span>
+          It needs WebHID, which this browser does not provide. You can look around, but connecting
+          and sending settings will not work. Open this page in Chrome or Edge on a computer.
+          Phones, Safari and Firefox are not supported.
+        </span>
       </p>
-      <p>Please open this page in Chrome or Edge to continue.</p>
-    </div>
+    </aside>
   );
 }

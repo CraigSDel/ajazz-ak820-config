@@ -2,12 +2,14 @@
 
 These are the concrete byte-level layouts and transport details for the AJAZZ
 AK820 Pro keyboard's vendor HID protocol (time sync + 128×128 RGB565 TFT
-image/GIF upload), extracted from three reference implementations.
+image/GIF upload), extracted from three reference implementations and
+supplementary metadata from an AJAZZ web bundle.
 
-Every value below is verified against a specific file:line in one of the three
-source repositories. Where source disagrees with source, the disagreement is
-documented in the cross-check section so downstream tasks can decide which
-variant to implement and test against real hardware.
+Repository-derived values below are verified against a specific file and line.
+Online-driver findings identify the dated, content-hashed bundle inspected.
+Where sources disagree, the disagreement is documented in the cross-check
+section so downstream tasks can decide which variant to implement and test
+against real hardware.
 
 ## Sources
 
@@ -24,6 +26,15 @@ variant to implement and test against real hardware.
   — cross-check for AK820 Pro control reports. Files used:
   `src/keyboards/ak820pro.cpp`, `src/keyboards/ak820pro.hpp`,
   `src/keyboards/keyboarddefs.hpp`.
+- **AJAZZ web application** — WebHID application at
+  <https://ajazz.driveall.cn/>. Bundle inspected on 2026-07-21:
+  `assets/layout-classic-ZwpimY8M.js` (site response last-modified
+  2026-07-01). It contains direct AK820-family device configurations, TFT UI
+  state, image decoding, RGB565 conversion, device-reported frame limits, and
+  the generic `SET_TFT_USER_ANIMATION` transport. It does not claim AK820 Pro
+  support and is not primary hardware evidence. Because the deployed asset is
+  minified and may be replaced, retain the bundle hash and inspection date when
+  comparing future behavior.
 
 ## Device identification
 
@@ -159,87 +170,7 @@ bytes:  00 01 5A 1A 05 10 0E 1E 2D 00 04  ...  AA 55
 
 Source: `gohv/protocol.rs:245-247`; `aks075/protocol.py:93`.
 
-### Source code excerpts
-
-**gohv `time_data_packet` (Rust)** — `src/protocol.rs:249-270`:
-
-```rust
-/// Build the 64-byte time data packet.
-/// Report ID is 0x00 (not 0x04), with magic byte 0x5A.
-pub fn time_data_packet(
-    year: u16, month: u8, day: u8,
-    hour: u8, minute: u8, second: u8,
-) -> [u8; PACKET_LENGTH] {
-    let mut pkt = [0u8; PACKET_LENGTH];
-    pkt[0] = 0x00;                      // report ID
-    pkt[1] = 0x01;                      // fixed
-    pkt[2] = 0x5A;                      // magic marker
-    pkt[3] = (year.saturating_sub(2000)) as u8;
-    pkt[4] = month;
-    pkt[5] = day;
-    pkt[6] = hour;
-    pkt[7] = minute;
-    pkt[8] = second;
-    pkt[9] = 0x00;
-    pkt[10] = 0x04;                     // fixed
-    pkt[PACKET_LENGTH - 2] = DELIMITER_HI; // 0xAA at byte 62
-    pkt[PACKET_LENGTH - 1] = DELIMITER_LO; // 0x55 at byte 63
-    pkt
-}
-```
-
-**gohv `set_time` transaction (Rust)** — `src/usb.rs:232-245`:
-
-```rust
-/// Sync the keyboard's internal clock to the given time.
-/// Protocol: START → TIME_CONFIGURE → TIME_DATA → SAVE
-pub fn set_time(
-    &self,
-    year: u16, month: u8, day: u8,
-    hour: u8, minute: u8, second: u8,
-) -> Result<()> {
-    self.send_feature(&start_packet())?;
-    self.send_feature(&time_preamble_packet())?;
-    self.send_feature(&time_data_packet(year, month, day, hour, minute, second))?;
-    self.send_feature(&save_packet())?;
-    std::thread::sleep(Duration::from_millis(100));
-    Ok(())
-}
-```
-
-**aks075 `time_sync` (Python)** — `aks075/protocol.py:43-97` (abridged):
-
-```python
-def time_sync(device, dt=None):
-    if dt is None:
-        dt = datetime.now()
-    # Step 1: START
-    device.send_feature_report(_cmd_packet(0x18))
-    time.sleep(CMD_DELAY)
-    # Step 2: TIME_CFG
-    device.send_feature_report(_cmd_packet(0x28))
-    _handshake(device)
-    # Step 3: TIME_DATA
-    data = bytearray(64)
-    data[0] = 0x00   # Report ID for data packets
-    data[1] = 0x01
-    data[2] = 0x5A   # Time sync marker
-    data[3] = dt.year - 2000
-    data[4] = dt.month
-    data[5] = dt.day
-    data[6] = dt.hour
-    data[7] = dt.minute
-    data[8] = dt.second
-    data[9] = 0x00
-    data[10] = 0x04
-    data[62] = 0xAA
-    data[63] = 0x55
-    device.send_feature_report(data)
-    time.sleep(CMD_DELAY)
-    # Step 4: SAVE
-    device.send_feature_report(_cmd_packet(0x02, enable=False))
-    _handshake(device)
-```
+Source code: [Time sync](protocol-source-excerpts.md#time-sync).
 
 ## Static image upload (Feature 2a)
 
@@ -355,68 +286,7 @@ but the actual byte-write code at line 35-37 writes low byte first
 spec both say **little-endian**. The docstring is misleading — trust the
 code.
 
-### Source code excerpts (AKS075 framing)
-
-`aks075/protocol.py:122-181` (static image upload):
-
-```python
-def upload_image(device, rgb565_data):
-    if len(rgb565_data) != 128 * 128 * 2:
-        raise ValueError(f"Expected 32768 bytes of RGB565 data, got {len(rgb565_data)}")
-
-    CHUNK_SIZE = 4096
-    # Build payload: GIF header (1 frame, static) + pixel data
-    gif_header = _build_gif_header(1)
-    payload = bytearray(gif_header)
-    payload.extend(rgb565_data)
-    # Pad to chunk boundary with 0xFF
-    total_chunks = (len(payload) + CHUNK_SIZE - 1) // CHUNK_SIZE
-    payload.extend(b'\xff' * (total_chunks * CHUNK_SIZE - len(payload)))
-
-    # Step 1: START (no enable flag)
-    device.send_feature_report(_cmd_packet(0x18, enable=False))
-    _handshake(device)
-    # Step 2: IMAGE_CFG
-    img_cfg = bytearray(64)
-    img_cfg[0] = 0x04
-    img_cfg[1] = 0x72
-    img_cfg[2] = 0x03
-    img_cfg[8] = total_chunks & 0xFF
-    img_cfg[9] = (total_chunks >> 8) & 0xFF
-    device.send_feature_report(img_cfg)
-    _handshake(device)
-    # Step 3: Send data chunks with per-chunk read-back
-    for chunk_idx in range(total_chunks):
-        offset = chunk_idx * CHUNK_SIZE
-        chunk_data = bytes(payload[offset:offset + CHUNK_SIZE])
-        device.send_data_report(chunk_data)
-        ack = device.read_data_report(timeout_ms=300)
-    # Step 4: SAVE (no FINISH)
-    device.send_feature_report(_cmd_packet(0x02, enable=False))
-    _handshake(device)
-```
-
-`aks075/protocol.py:100-119` (frame-header builder):
-
-```python
-def _build_gif_header(num_frames, delays_ms=None):
-    """Build the 256-byte GIF header for the AKS075.
-    From decompiled driver (FUN_00422b50):
-      Byte 0:   frame count (uint8)
-      Byte 1+i: per-frame delay (uint8, value = delay_ms / 2, min 1)
-      Remaining: 0xFF padding
-    """
-    header = bytearray(b'\xff' * 256)
-    header[0] = num_frames & 0xFF
-    if delays_ms:
-        for i, delay in enumerate(delays_ms):
-            if 1 + i < 256:
-                val = max(1, delay // 2)
-                header[1 + i] = min(val, 255)
-    else:
-        header[1] = 0x00  # Static image: delay = 0
-    return bytes(header)
-```
+Source code: [Static image upload, AKS075 framing](protocol-source-excerpts.md#static-image-upload-aks075-framing).
 
 ### gohv / AK820 Pro alternate framing
 
@@ -479,62 +349,7 @@ Source: `gohv/protocol.rs:11-12` (`IMAGE_CHUNK_SIZE = 4123`,
 
 Source: `gohv/protocol.rs:45-47`, line 20 (`CMD_FINISH = 0xF0`).
 
-### Source code excerpts (gohv framing)
-
-`gohv/src/usb.rs:181-230` (`upload_image`):
-
-```rust
-pub fn upload_image(&mut self, rgb565_data: &[u8]) -> Result<()> {
-    assert_eq!(rgb565_data.len(), LCD_DATA_SIZE, "Image must be {} bytes", LCD_DATA_SIZE);
-    let need_release = !self.data_iface_claimed;
-    if need_release { self.claim_data_interface()?; }
-
-    // Transaction: START → IMAGE_PREAMBLE → 9 chunks via interrupt OUT → FINISH
-    self.send_feature(&start_packet())?;
-    self.send_feature(&image_preamble_packet())?;
-
-    // Split into 9 chunks of 4123 bytes (padded with 0xFF).
-    // Each chunk is sent as 64-byte interrupt packets; the last packet of
-    // each chunk is 27 bytes (short packet = chunk boundary delimiter).
-    let chunks = split_image_data(rgb565_data);
-    for (ci, chunk) in chunks.iter().enumerate() {
-        for pkt in chunk.chunks(PACKET_LENGTH) {
-            self.handle.write_interrupt(DATA_EP_OUT, pkt, TIMEOUT)?;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-
-    self.send_feature(&finish_packet())?;
-    // ...release / re-attach kernel driver...
-    Ok(())
-}
-```
-
-`gohv/src/protocol.rs:11-16, :226-239` (chunk constants + splitter):
-
-```rust
-pub const IMAGE_CHUNK_SIZE: usize = 4123;
-pub const IMAGE_NUM_CHUNKS: usize = 9;
-pub const LCD_WIDTH: u32 = 128;
-pub const LCD_HEIGHT: u32 = 128;
-pub const LCD_PIXELS: usize = (LCD_WIDTH * LCD_HEIGHT) as usize;
-pub const LCD_DATA_SIZE: usize = LCD_PIXELS * 2; // RGB565 = 2 bytes per pixel
-
-pub fn split_image_data(data: &[u8]) -> Vec<Vec<u8>> {
-    let mut chunks = Vec::with_capacity(IMAGE_NUM_CHUNKS);
-    for i in 0..IMAGE_NUM_CHUNKS {
-        let start = i * IMAGE_CHUNK_SIZE;
-        let mut chunk = vec![0xFFu8; IMAGE_CHUNK_SIZE];
-        if start < data.len() {
-            let end = (start + IMAGE_CHUNK_SIZE).min(data.len());
-            let copy_len = end - start;
-            chunk[..copy_len].copy_from_slice(&data[start..end]);
-        }
-        chunks.push(chunk);
-    }
-    chunks
-}
-```
+Source code: [Static image upload, gohv framing](protocol-source-excerpts.md#static-image-upload-gohv-framing).
 
 ## Animated GIF upload (Feature 2b)
 
@@ -592,57 +407,7 @@ Source: `aks075/protocol.py:184-251` (`upload_gif`).
 | Min delay per frame | **2 ms** (header byte clamped to ≥1) | `aks075/protocol.py:114`. |
 | Total byte cap | No explicit cap visible in source. `total_chunks` is sent as uint16 LE in IMAGE_CFG, so the theoretical ceiling is `65535 * 4096 ≈ 268 MB`. The real cap is the AKS075's `PY25Q128HA 16 MB SPI flash` (`aks075/docs/protocol.md:14`); at `N * 32768` bytes for pixel data, that's ~511 frames-worth, but the 255-frame uint8 limit dominates. |
 
-### Source code excerpt
-
-`aks075/protocol.py:184-251` (`upload_gif`):
-
-```python
-def upload_gif(device, frames_rgb565, delays_ms):
-    num_frames = len(frames_rgb565)
-    if num_frames == 0:
-        raise ValueError("No frames provided")
-    if num_frames > 255:
-        raise ValueError(f"Too many frames: {num_frames} (max 255)")
-    if len(delays_ms) != num_frames:
-        raise ValueError("Number of delays must match number of frames")
-
-    frame_size = 128 * 128 * 2
-    CHUNK_SIZE = 4096
-
-    # Build complete payload: header + all frames
-    gif_header = _build_gif_header(num_frames, delays_ms)
-    payload = bytearray(gif_header)
-    for frame in frames_rgb565:
-        if len(frame) != frame_size:
-            raise ValueError(f"Frame must be {frame_size} bytes, got {len(frame)}")
-        payload.extend(frame)
-
-    # Pad to chunk boundary with 0xFF
-    total_chunks = (len(payload) + CHUNK_SIZE - 1) // CHUNK_SIZE
-    payload.extend(b'\xff' * (total_chunks * CHUNK_SIZE - len(payload)))
-
-    # Step 1: START (no enable flag - confirmed by USB capture)
-    device.send_feature_report(_cmd_packet(0x18, enable=False))
-    _handshake(device)
-    # Step 2: IMAGE_CFG (sub=0x03, chunk count LE in bytes 8-9)
-    img_cfg = bytearray(64)
-    img_cfg[0] = 0x04
-    img_cfg[1] = 0x72
-    img_cfg[2] = 0x03
-    img_cfg[8] = total_chunks & 0xFF
-    img_cfg[9] = (total_chunks >> 8) & 0xFF
-    device.send_feature_report(img_cfg)
-    _handshake(device)
-    # Step 3: Send data chunks with per-chunk read-back
-    for chunk_idx in range(total_chunks):
-        offset = chunk_idx * CHUNK_SIZE
-        chunk_data = bytes(payload[offset:offset + CHUNK_SIZE])
-        device.send_data_report(chunk_data)
-        ack = device.read_data_report(timeout_ms=300)
-    # Step 4: SAVE (no FINISH)
-    device.send_feature_report(_cmd_packet(0x02, enable=False))
-    _handshake(device)
-```
+Source code: [Animated GIF upload](protocol-source-excerpts.md#animated-gif-upload).
 
 ## Cross-check notes (TaxMachine vs gohv vs AKS075)
 
@@ -690,14 +455,54 @@ def upload_gif(device, frames_rgb565, delays_ms):
   swallows feature reports. WebHID handles this automatically — the browser
   takes exclusive control of the matched HIDDevice.
 
-## Lighting-mode reference (relevant only as cross-check on the trailer)
+## Lighting sleep timeout
 
-Not directly needed for time-sync / image upload, but documented here because
-it confirms the `0xAA 0x55` trailer convention.
+Sources: `gohv/protocol.rs:214-278`, `gohv/usb.rs:242-249`, and TaxMachine
+`ak820pro.cpp:144-180`. The transaction contains three feature reports and no
+FINISH packet:
 
-The lighting-mode data packet (`gohv/protocol.rs:188-212`, TaxMachine
-`ak820pro.cpp:79-124`) uses **byte 0 as the report ID = the lighting-mode
-value itself** (not `0x04`). Sub-fields:
+1. **START** — command `0x18`, byte 8 = `0x01`.
+2. **SLEEP_PREAMBLE** — command `0x17`, sub-command byte 2 = `0x01`, byte 8 = `0x01`.
+3. **SLEEP_DATA** — report ID/byte 0 = `0x00`, timeout at byte 8, trailer
+   `0xAA 0x55` at bytes 62–63.
+
+Timeout values are never = 0, one minute = 1, five minutes = 2, and thirty
+minutes = 3. These are firmware enum values rather than minute counts.
+
+## RGB lighting mode
+
+**Status: reference evidence, awaiting our hardware check.** Sources, read on
+2026-12-31: `igordev96/AJAZZ-AK820-Pro-Driver` at `1894021` (Chrome WebHID on
+`0x0c45:0x8009`, vendor captures, all 20 modes seen working),
+`hcristosm/ak820-linux` at `af6eeb3`, `deddroid/ak820-rs` at `649b8bc`, and
+`gusleig/ajazz-ak820-pro-mac` at `2ad5c55` (driver decompilation).
+
+1. **START** — the standard `0x18` control packet with byte 8 = `0x01`.
+2. **MODE_PREAMBLE** — command `0x13`, byte 8 = `0x01`.
+3. **MODE_DATA** — the mode-specific report described below.
+4. **COMMIT** — command `0x02`, byte 8 = `0x00`.
+5. **FINISH** — command `0xF0`, byte 8 = `0x01`.
+
+- All four sources send COMMIT between MODE_DATA and FINISH.
+- The first three end MODE_DATA with `AA 55` at bytes 14–15. igordev96 reports
+  that COMMIT checks this trailer, so the two belong together.
+- The vendor driver waits about 35 ms before and after each command, before
+  reading the reply, and leaves about 75 ms between MODE_DATA and COMMIT.
+  igordev96 needed 60 ms before COMMIT.
+- No source reads a feature report after MODE_DATA.
+
+The app waits 50 ms before and after each command's read, waits 75 ms after
+MODE_DATA without reading, and does not check the status in any reply.
+
+Earlier revisions omitted COMMIT and sent `55 AA`. A wired sweep of that
+transaction on 2026-07-27 passed effects `0x01`–`0x13` only with a read after
+MODE_DATA for modes `0x04`, `0x07`, `0x09`, `0x0B`, and `0x0D`; `0x00` was not
+graded. That result does not carry over to the transaction above.
+
+The mode data packet's **byte 0 is the requested lighting mode** (not `0x04`);
+hidapi-based references treat it as a report ID. The app builds every packet as
+the full 64 bytes in `src/protocol/` (indices equal the offsets below) and
+sends it unchanged as unnumbered WebHID feature report 0. Sub-fields:
 
 | Offset | Length | Field |
 |---|---|---|
@@ -709,14 +514,90 @@ value itself** (not `0x04`). Sub-fields:
 | 8 | 1 | rainbow (bool, 0/1) |
 | 9 | 1 | brightness (0–5) |
 | 10 | 1 | speed (0–5) |
-| 11 | 1 | direction (0=Left, 1=Down, 2=Up, 3=Right per gohv; 0=LEFT, 1=UP, 2=DOWN, 3=RIGHT per TaxMachine — **these disagree, but we don't need lighting control for our scope**) |
+| 11 | 1 | direction (0=Right, 1=Left, 2=Up, 3=Down; see "Direction" below) |
 | 12 – 13 | 2 | padding |
-| 14 | 1 | `0x55` |
-| 15 | 1 | `0xAA` |
+| 14 | 1 | `0xAA` (trailer) |
+| 15 | 1 | `0x55` (trailer) |
 | 16 – 63 | 48 | padding |
 
-This is **out of scope** for our WebHID configurator (time + image only),
-but confirms the `0xAA 0x55` trailer convention used in time-sync.
+Brightness and speed are discrete integer levels from 0 through 5. Application
+builders reject values outside that range rather than silently clamping them.
+RGB channels are integers from 0 through 255 and rainbow is encoded as 0 or 1.
+
+### Known lighting modes
+
+The firmware exposes 20 consecutive values: off (`0x00`), static (`0x01`),
+single-on (`0x02`), single-off (`0x03`), glittering (`0x04`), falling
+(`0x05`), colourful (`0x06`), breath (`0x07`), spectrum (`0x08`), outward
+(`0x09`), scrolling (`0x0A`), rolling (`0x0B`), rotating (`0x0C`), explode
+(`0x0D`), launch (`0x0E`), ripples (`0x0F`), flowing (`0x10`), pulsating
+(`0x11`), tilt (`0x12`), and shuttle (`0x13`).
+
+The browser transport sends every selected mode ID unchanged, including Off
+(`0x00`) and Static (`0x01`). This matches both the OEM lighting table and the
+mode bytes in the captured AK820 Pro implementation. Off forces brightness and
+speed to zero; other modes retain their configured levels.
+
+### Direction
+
+**Reference evidence, awaiting our hardware check.** igordev96 established 0 =
+right, 1 = left, 2 = up, 3 = down by capture and eye. deddroid and hcristosm saw
+0 = 3 (right and down) and 1 = 2 (left and up) on their effects, which agrees.
+Older sources (gohv, TaxMachine) give other encodings. Effects without a
+direction control send 0.
+
+Stock firmware 1.13, run in an emulator, treats 0 like 3 and 1 like 2, and makes
+speed 5 the fastest. Some effects obey direction only on the second send; see
+[How the keyboard draws effects](learnings/lighting.md#how-the-keyboard-draws-effects).
+
+### Supplemental framed custom-RGB transport
+
+The July 2026 AJAZZ web bundle documents a separate command interface on usage
+page `0xFF67`. The web application does not claim AK820 Pro support, so this is
+supplementary evidence for experimental custom RGB rather than the preset
+transport. It is not the feature-report transaction above.
+Reports use an 8-byte header followed by descriptor-sized payload chunks:
+
+| Offset | Field |
+|---|---|
+| 0 | request `0xAA` / response `0x55` |
+| 1 | command |
+| 2 | payload length in this packet |
+| 3–4 | little-endian content address |
+| 5 | reserved |
+| 6 | final-packet flag |
+| 7 | reserved |
+
+Custom RGB commands are GET effect `0x13`, GET table `0x14`, SET effect `0x23`,
+and SET table `0x24`. The custom table is 512 bytes: 128 four-byte records
+`[LED ID, R, G, B]`. Setting custom mode uses the normal 16-byte LED-effect
+content with mode `0x80`, driver byte 4 = `0xFF`, brightness at byte 9, and
+`0xAA 0x55` at bytes 14–15.
+
+The web app discovers report size from the HID descriptor, requires a matching
+response command after every packet (matching the official driver's default), and does not expose the writer if
+the `0xFF67` interface is missing.
+
+Built-in effects also use SET effect `0x23` in the generic web application.
+Its 16-byte content is `[mode, R, G, B, 0xFF, secondary R, secondary G,
+secondary B, color mode, brightness, speed, direction, effect type, 0,
+0xAA, 0x55]`. Physical AK820 Pro testing rejected this as the preferred preset
+path: most modes were acknowledged but remained dark. The app therefore uses
+the hardware-specific feature transaction for all presets.
+
+The generic web UI reads the effect during device initialization, then sends one
+SET when a setting changes. This behavior is retained only as protocol research;
+the AK820 Pro preset operation does not issue these commands.
+
+The AK820 and 820PRO device configurations set `minBrightness = 1`,
+`maxBrightness = 6`, `minSpeed = 1`, and `maxSpeed = 6`. Those bounds apply to
+the framed command payload. They do not replace the AK820 Pro preset packet's
+0–5 bounds; any programmatic level 6 preset input is clamped to 5.
+The official catalogue exposes modes 1–19 without device-specific exclusions,
+mode 0 through its lighting switch, and custom mode 128. Modes 2, 3, and 13–15
+are key-reactive. Modes 6 and 8 have firmware-selected colors. Modes 10, 11,
+12, 16, and 18 expose direction, with mode 10 vertical and the others
+horizontal.
 
 ## Known unknowns (verify against real hardware before shipping)
 

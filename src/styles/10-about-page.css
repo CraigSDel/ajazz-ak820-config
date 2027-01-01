@@ -1,0 +1,48 @@
+/* The static about page, and the link to it below the configurator. */
+.about-page {
+  max-width: var(--measure-form);
+  margin: 0 auto;
+  padding: 2.5rem var(--page-gutter) 3rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.about-page h1,
+.about-page h2 {
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.about-page h1 {
+  margin-top: 0;
+}
+
+.about-page h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+.about-page li + li {
+  margin-top: 0.5rem;
+}
+
+.about-link {
+  margin: 0.25rem var(--page-gutter) 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.about-link a {
+  display: inline-block;
+  padding: 0.8rem;
+}
+
+:is(.about-page, .about-link) a {
+  color: var(--accent);
+}
+
+:is(.about-page, .about-link) a:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}

@@ -1,40 +1,69 @@
-import type { ReportMessage } from "../protocol/types";
 import {
   AJAZZ_VENDOR_ID,
   AK820_PRO_PRODUCT_IDS,
   CONTROL_USAGE_PAGE,
   DATA_USAGE_PAGE,
 } from "../protocol/constants";
-import { DeviceFailure } from "./errors";
+import { isImageAcknowledgement } from "../protocol/image";
+import { commandOf, DeviceFailure } from "./errors";
 import type { DeviceController } from "./types";
 
-function findByUsagePage(devices: readonly HIDDevice[], usagePage: number): HIDDevice | undefined {
-  return devices.find((d) =>
-    d.collections.some((c) => c.usagePage === usagePage),
-  );
+type DevicePair = { control: HIDDevice; data: HIDDevice };
+
+const MAX_PENDING_INPUT_REPORTS = 32;
+// Feature reads are only best-effort handshakes. Some WebHID/firmware
+// combinations never settle receiveFeatureReport(), which must not leave the
+// global operation lock and UI stuck indefinitely.
+const FEATURE_REPORT_TIMEOUT_MS = 300;
+
+function hasUsagePage(device: HIDDevice, usagePage: number): boolean {
+  return device.collections.some((collection) => collection.usagePage === usagePage);
 }
 
-/**
- * Adapt a `ReportMessage` (hidapi convention: first byte of the wire payload is
- * carried in `reportId`) to WebHID's send-shape for an unnumbered HID report.
- *
- * AJAZZ AK820 Pro's control interface declares unnumbered feature reports
- * (declared report ID = 0, full 64-byte payload). hidapi accepts the byte at
- * position 0 as the report ID and routes accordingly; Chrome's WebHID is
- * stricter and rejects any non-zero `reportId` that isn't declared in the
- * HID descriptor. So we always send unnumbered (reportId=0) with the
- * original leading byte spliced back to the front of the payload.
- */
-function toUnnumberedWire(report: ReportMessage): { reportId: 0; bytes: Uint8Array } {
-  const wire = new Uint8Array(report.bytes.byteLength + 1);
-  wire[0] = report.reportId;
-  wire.set(report.bytes, 1);
-  return { reportId: 0, bytes: wire };
+function isAk820Pro(device: HIDDevice): boolean {
+  return device.vendorId === AJAZZ_VENDOR_ID && AK820_PRO_PRODUCT_IDS.includes(device.productId);
 }
+
+export function isWebHidSupported(): boolean {
+  return typeof navigator !== "undefined" && "hid" in navigator;
+}
+
+function identityKey(device: HIDDevice): string {
+  return [device.vendorId, device.productId, device.productName].join(":");
+}
+
+/** Pair interfaces belonging to the same physical keyboard. */
+function findDevicePairs(devices: readonly HIDDevice[]): DevicePair[] {
+  const groups = new Map<string, HIDDevice[]>();
+  for (const device of devices) {
+    if (!isAk820Pro(device)) continue;
+    const key = identityKey(device);
+    groups.set(key, [...(groups.get(key) ?? []), device]);
+  }
+
+  const pairs: DevicePair[] = [];
+  for (const group of groups.values()) {
+    const controls = group.filter((device) => hasUsagePage(device, CONTROL_USAGE_PAGE));
+    const dataDevices = group.filter((device) => hasUsagePage(device, DATA_USAGE_PAGE));
+    // More than one matching interface makes the physical-device pairing
+    // ambiguous, so let the browser picker narrow the result instead.
+    if (controls.length === 1 && dataDevices.length === 1) {
+      pairs.push({
+        control: controls[0],
+        data: dataDevices[0],
+      });
+    }
+  }
+  return pairs;
+}
+
+/** The AK820 Pro's vendor interfaces declare no report IDs, so all reports use 0. */
+const UNNUMBERED_REPORT = 0;
 
 export class WebHIDDeviceController implements DeviceController {
   private controlDevice: HIDDevice | null = null;
   private dataDevice: HIDDevice | null = null;
+  private opening: Promise<void> | null = null;
   private disconnectHandlers = new Set<() => void>();
   private boundDisconnectListener: ((event: HIDConnectionEvent) => void) | null = null;
 
@@ -47,52 +76,76 @@ export class WebHIDDeviceController implements DeviceController {
   private boundDataInputListener: ((event: HIDInputReportEvent) => void) | null = null;
 
   isConnected(): boolean {
-    return (
-      this.controlDevice?.opened === true && this.dataDevice?.opened === true
-    );
+    return this.controlDevice?.opened === true && this.dataDevice?.opened === true;
   }
 
   async connect(): Promise<void> {
-    if (typeof navigator === "undefined" || !("hid" in navigator)) {
-      throw new DeviceFailure({ kind: "unsupported-browser" });
-    }
+    if (!isWebHidSupported()) throw new DeviceFailure({ kind: "unsupported-browser" });
+    if (await this.reconnect()) return;
 
     const filters = AK820_PRO_PRODUCT_IDS.map((productId) => ({
       vendorId: AJAZZ_VENDOR_ID,
       productId,
     }));
+    const selected = await navigator.hid.requestDevice({ filters });
+    if (selected.length === 0) throw new DeviceFailure({ kind: "no-device-selected" });
+    const pairs = findDevicePairs(selected);
+    if (pairs.length !== 1) throw new DeviceFailure({ kind: "interfaces-missing" });
+    await this.openPair(pairs[0]);
+  }
 
-    const devices = await navigator.hid.requestDevice({ filters });
-    if (devices.length === 0) {
-      throw new DeviceFailure({ kind: "no-device-selected" });
+  async reconnect(): Promise<boolean> {
+    if (!isWebHidSupported()) return false;
+    if (this.isConnected()) return true;
+    const pairs = findDevicePairs(await navigator.hid.getDevices());
+    if (pairs.length !== 1) return false;
+    await this.openPair(pairs[0]);
+    return true;
+  }
+
+  onAvailable(handler: () => void): () => void {
+    if (!isWebHidSupported()) return () => {};
+    const listener = (event: HIDConnectionEvent) => {
+      if (isAk820Pro(event.device)) handler();
+    };
+    navigator.hid.addEventListener("connect", listener);
+    return () => navigator.hid.removeEventListener("connect", listener);
+  }
+
+  /** A click and an automatic attempt can overlap; only one may open the pair. */
+  private openPair(pair: DevicePair): Promise<void> {
+    if (this.isConnected()) return Promise.resolve();
+    this.opening ??= this.openHandles(pair).finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async openHandles({ control, data }: DevicePair): Promise<void> {
+    try {
+      if (!control.opened) await control.open();
+      if (!data.opened) await data.open();
+    } catch (cause) {
+      // The open failure is what gets reported; a failed cleanup adds nothing.
+      if (control.opened) await control.close().catch(() => undefined);
+      if (data.opened) await data.close().catch(() => undefined);
+      throw new DeviceFailure({ kind: "open-failed", cause });
     }
-
-    const control = findByUsagePage(devices, CONTROL_USAGE_PAGE);
-    const data = findByUsagePage(devices, DATA_USAGE_PAGE);
-    if (!control || !data) {
-      throw new DeviceFailure({ kind: "no-device-selected" });
-    }
-
-    if (!control.opened) await control.open();
-    if (!data.opened) await data.open();
 
     this.controlDevice = control;
     this.dataDevice = data;
-
-    // Diagnostic dump — surfaces what the keyboard's HID descriptor really
-    // declares for the data interface. Helps identify the actual max output
-    // report size, the report IDs, etc. Look in DevTools Console.
-    // eslint-disable-next-line no-console
-    console.log("[WebHID] control collections:", JSON.stringify(control.collections, null, 2));
-    // eslint-disable-next-line no-console
-    console.log("[WebHID] data collections:", JSON.stringify(data.collections, null, 2));
-
     this.boundDataInputListener = (event: HIDInputReportEvent) => {
+      if (!isImageAcknowledgement(event.data)) return;
       const waiter = this.dataInputWaiters.shift();
       if (waiter) {
         waiter(event.data);
       } else {
         this.dataInputQueue.push(event.data);
+        // A faulty or hostile USB device must not be able to grow the page's
+        // memory indefinitely by flooding unsolicited input reports.
+        if (this.dataInputQueue.length > MAX_PENDING_INPUT_REPORTS) {
+          this.dataInputQueue.shift();
+        }
       }
     };
     data.addEventListener("inputreport", this.boundDataInputListener);
@@ -106,9 +159,15 @@ export class WebHIDDeviceController implements DeviceController {
   }
 
   async disconnect(): Promise<void> {
-    if (this.controlDevice?.opened) await this.controlDevice.close();
-    if (this.dataDevice?.opened) await this.dataDevice.close();
+    // Close both and tear down local state, even if the browser fails to close a handle.
+    const results = await Promise.allSettled(
+      [this.controlDevice, this.dataDevice].map(async (device) => {
+        if (device?.opened) await device.close();
+      }),
+    );
     this.handleDisconnect();
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure) throw failure.reason;
   }
 
   private handleDisconnect(): void {
@@ -117,7 +176,7 @@ export class WebHIDDeviceController implements DeviceController {
     }
     this.boundDataInputListener = null;
     // Resolve any pending waiters with null so callers don't hang forever.
-    for (const w of this.dataInputWaiters) w(null);
+    for (const waiter of this.dataInputWaiters) waiter(null);
     this.dataInputWaiters = [];
     this.dataInputQueue = [];
 
@@ -127,48 +186,37 @@ export class WebHIDDeviceController implements DeviceController {
       navigator.hid.removeEventListener("disconnect", this.boundDisconnectListener);
       this.boundDisconnectListener = null;
     }
-    for (const h of this.disconnectHandlers) h();
+    for (const handler of this.disconnectHandlers) handler();
   }
 
-  async sendFeatureReport(report: ReportMessage): Promise<void> {
-    const device = this.controlDevice;
-    if (!device || !device.opened) {
-      throw new DeviceFailure({ kind: "device-disconnected" });
-    }
-    const wire = toUnnumberedWire(report);
-    try {
-      await device.sendFeatureReport(wire.reportId, wire.bytes as BufferSource);
-    } catch (cause) {
-      throw new DeviceFailure({
-        kind: "transfer-failed",
-        reportId: report.reportId,
-        cause,
-      });
-    }
+  async sendFeatureReport(packet: Uint8Array): Promise<void> {
+    await this.transfer(this.controlDevice, packet, (device) =>
+      device.sendFeatureReport(UNNUMBERED_REPORT, packet as BufferSource),
+    );
   }
 
-  async sendReport(report: ReportMessage): Promise<void> {
-    const device = this.dataDevice;
-    if (!device || !device.opened) {
-      throw new DeviceFailure({ kind: "device-disconnected" });
-    }
-    // Data-interface OUTPUT reports are pure 4096-byte chunks sent as
-    // unnumbered reports. We send `report.bytes` as-is with reportId=0 —
-    // no leading byte to splice (operations.ts already supplies reportId=0).
+  async sendReport(chunk: Uint8Array): Promise<void> {
+    await this.transfer(this.dataDevice, chunk, (device) =>
+      device.sendReport(UNNUMBERED_REPORT, chunk as BufferSource),
+    );
+  }
+
+  private async transfer(
+    device: HIDDevice | null,
+    bytes: Uint8Array,
+    send: (device: HIDDevice) => Promise<void>,
+  ): Promise<void> {
+    if (!device?.opened) throw new DeviceFailure({ kind: "device-disconnected" });
     try {
-      await device.sendReport(report.reportId, report.bytes as BufferSource);
+      await send(device);
     } catch (cause) {
-      throw new DeviceFailure({
-        kind: "transfer-failed",
-        reportId: report.reportId,
-        cause,
-      });
+      throw new DeviceFailure({ kind: "transfer-failed", command: commandOf(bytes), cause });
     }
   }
 
   async waitForDataInputReport(timeoutMs: number): Promise<DataView | null> {
     const device = this.dataDevice;
-    if (!device || !device.opened) {
+    if (!device?.opened) {
       throw new DeviceFailure({ kind: "device-disconnected" });
     }
     // If a report has already arrived since the last wait, return it.
@@ -176,8 +224,8 @@ export class WebHIDDeviceController implements DeviceController {
     if (queued) return queued;
     return new Promise<DataView | null>((resolve) => {
       const timer = setTimeout(() => {
-        const idx = this.dataInputWaiters.indexOf(wrappedResolver);
-        if (idx >= 0) this.dataInputWaiters.splice(idx, 1);
+        const index = this.dataInputWaiters.indexOf(wrappedResolver);
+        if (index >= 0) this.dataInputWaiters.splice(index, 1);
         resolve(null);
       }, timeoutMs);
       const wrappedResolver = (report: DataView | null) => {
@@ -188,17 +236,29 @@ export class WebHIDDeviceController implements DeviceController {
     });
   }
 
-  async receiveFeatureReport(reportId: number): Promise<DataView | null> {
+  clearPendingDataInputReports(): void {
+    this.dataInputQueue = [];
+  }
+
+  async receiveFeatureReport(): Promise<DataView | null> {
     const device = this.controlDevice;
-    if (!device || !device.opened) {
+    if (!device?.opened) {
       throw new DeviceFailure({ kind: "device-disconnected" });
     }
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      return await device.receiveFeatureReport(reportId);
+      return await Promise.race([
+        device.receiveFeatureReport(UNNUMBERED_REPORT).catch(() => null),
+        new Promise<null>((resolve) => {
+          timeout = setTimeout(() => resolve(null), FEATURE_REPORT_TIMEOUT_MS);
+        }),
+      ]);
     } catch {
       // Handshake reads are non-fatal — reference implementations ignore
       // errors and continue. Treat any failure here as "no data."
       return null;
+    } finally {
+      if (timeout !== undefined) clearTimeout(timeout);
     }
   }
 

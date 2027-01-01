@@ -1,0 +1,300 @@
+/* Coherent desktop utility pass -------------------------------------------------
+   Content stays solid and quiet. Material is reserved for the app chrome. */
+:root {
+  --danger: #d70015;
+  --success: #248a3d;
+  --warning: #9a6700;
+
+  --bg: var(--bg-canvas);
+  --surface-2: var(--bg-content);
+  --border: var(--separator);
+  --text: var(--label-primary);
+  --muted: var(--label-secondary);
+  --accent: var(--tint);
+  --radius-sm: var(--radius-control);
+  font:
+    400 100% / 1.45 system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    sans-serif;
+}
+
+html,
+body {
+  min-width: 0;
+}
+
+button {
+  min-height: 2.125rem;
+  padding: 0.42rem 0.8rem;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  color: var(--label-primary);
+  font-size: 0.875rem;
+  font-weight: 580;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease,
+    transform 80ms ease;
+}
+
+button:hover:not(:disabled):not(.keyboard-key) {
+  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--bg-elevated) 82%, var(--label-primary));
+  box-shadow: none;
+}
+
+button:active:not(:disabled):not(.keyboard-key),
+.file-control:active:not(.is-disabled),
+.effect-picker summary:active {
+  transform: scale(0.985);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.effect-picker summary:focus-visible,
+.file-control:focus-within:not(.is-disabled) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.eyebrow {
+  margin-bottom: 0.12rem;
+  font-weight: 650;
+  text-transform: none;
+}
+
+.panel {
+  padding: 1.1rem;
+  border-radius: var(--radius-pane);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.segmented-control button {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.settings-card-heading,
+.display-header,
+.custom-lighting-heading,
+.validation-report {
+  border-color: var(--separator);
+}
+
+.primary-action {
+  border: 0;
+}
+
+.primary-action:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+.secondary-action {
+  border: 0;
+}
+
+.secondary-action:hover:not(:disabled) {
+  border: 0;
+  background: color-mix(in srgb, var(--tint) 17%, transparent);
+}
+
+input,
+select,
+textarea {
+  min-height: 2.125rem;
+  border-radius: var(--radius-control);
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 2.55rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+}
+
+.checkbox-label input[type="checkbox"]::after {
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+  transform: translateX(1.05rem);
+}
+
+.effect-picker summary,
+.color-picker-control,
+.file-control,
+.custom-color-control > span,
+.image-preset {
+  box-shadow: none;
+}
+
+.effect-behavior,
+.hint,
+.device-health,
+.inline-status,
+.lighting-feedback {
+  color: var(--label-primary);
+}
+
+.device-health.health-connected {
+  background: color-mix(in srgb, var(--success) 10%, var(--bg-elevated));
+}
+
+.inline-status.is-error {
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg-elevated));
+  color: var(--danger);
+}
+
+.draft-state.is-dirty {
+  background: color-mix(in srgb, var(--warning) 11%, transparent);
+  color: var(--warning);
+}
+
+.draft-state.is-saved,
+.capability-badge.is-available {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  color: var(--success);
+}
+
+.card-icon {
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--label-secondary) 12%, transparent);
+  box-shadow: none;
+}
+
+.risk-notice {
+  font-size: 0.72rem;
+}
+
+.notice-icon {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+  color: var(--warning);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #000000;
+    --bg-content: #1c1c1e;
+    --bg-elevated: #2c2c2e;
+    --label-primary: #f5f5f7;
+    --label-secondary: #a1a1a6;
+    --separator: rgb(235 235 245 / 18%);
+    --tint: #0a84ff;
+    --danger: #ff453a;
+    --success: #30d158;
+    --warning: #ffd60a;
+    --focus-ring: rgb(10 132 255 / 58%);
+    --border-strong: rgb(235 235 245 / 28%);
+  }
+
+  body {
+    background: var(--bg-canvas);
+  }
+
+  .panel,
+  .settings-card,
+  .sleep-section,
+  .custom-simple-tools,
+  input,
+  select,
+  textarea,
+  .effect-picker summary,
+  .color-picker-control,
+  .file-control,
+  .custom-color-control > span,
+  .image-preset {
+    background: var(--bg-content);
+  }
+
+  .settings-card,
+  .sleep-section,
+  .custom-simple-tools {
+    background: var(--bg-elevated);
+  }
+
+  .segmented-control button.is-active {
+    background: #636366;
+  }
+
+  .effect-options {
+    background: rgb(44 44 46 / 96%);
+  }
+
+  .risk-notice {
+    background: color-mix(in srgb, var(--warning) 7%, var(--bg-content));
+  }
+}
+
+@media (max-width: 880px) {
+  .risk-notice {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .panel,
+  .settings-card,
+  .display-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .panel,
+  .display-panel {
+    padding: 0.75rem;
+    border-radius: var(--radius-group);
+  }
+
+  .display-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-card,
+  .custom-simple-tools {
+    border-radius: calc(var(--radius-group) - 4px);
+  }
+
+  .risk-notice {
+    margin-top: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .effect-options {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

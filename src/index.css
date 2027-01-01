@@ -1,70 +1,18 @@
-:root {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light dark;
-  background: #111;
-  color: #eaeaea;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-}
-
-button {
-  font: inherit;
-  padding: 0.6rem 1rem;
-  border-radius: 6px;
-  border: 1px solid #555;
-  background: #222;
-  color: inherit;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  background: #2a2a2a;
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.app {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-}
-
-.panel {
-  margin-bottom: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid #333;
-  border-radius: 8px;
-}
-
-.panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.05rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #9aa;
-}
-
-.hint {
-  margin: 0.75rem 0;
-  padding: 0.6rem 0.85rem;
-  border-left: 3px solid #6a7a8a;
-  background: #1a1d22;
-  border-radius: 0 4px 4px 0;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: #b8c0c8;
-}
-
-.hint strong {
-  color: #eaeaea;
-}
+/*
+ * Stylesheet entry point. The files are successive design passes, and later
+ * files intentionally refine earlier ones, so keep this import order intact.
+ * Each declaration that a later rule with the same selector fully overrides
+ * has been removed, so what remains in each file is live. Because later
+ * passes deliberately override earlier ones, biome.json turns off
+ * noDescendingSpecificity for src/styles.
+ */
+@import "./styles/01-foundation.css";
+@import "./styles/02-interface-layer.css";
+@import "./styles/03-desktop-utility.css";
+@import "./styles/04-settings-groups.css";
+@import "./styles/05-product-stage.css";
+@import "./styles/06-responsive.css";
+@import "./styles/07-workspace-layout.css";
+@import "./styles/08-narrow-screens.css";
+@import "./styles/09-states.css";
+@import "./styles/10-about-page.css";

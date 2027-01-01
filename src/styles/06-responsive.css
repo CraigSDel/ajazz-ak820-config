@@ -1,0 +1,107 @@
+/* Responsive hardening -------------------------------------------------------
+   The product stage adapts at content-pressure points instead of assuming a
+   handful of device sizes. */
+:root {
+  --page-gutter: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.panel,
+.custom-lighting,
+.display-panel {
+  min-inline-size: 0;
+}
+
+@media (max-width: 880px) {
+  .display-panel {
+    gap: 1.5rem;
+  }
+
+  .display-preview {
+    min-height: clamp(12rem, 48vw, 18rem);
+  }
+}
+
+@media (min-width: 621px) and (max-width: 880px) {
+  .settings-card {
+    padding: 1.05rem 1.15rem;
+  }
+
+  .settings-card-heading {
+    padding-bottom: 0.7rem;
+  }
+
+  .effect-picker summary {
+    min-height: 3.85rem;
+  }
+
+  .risk-notice {
+    margin-top: 0.65rem;
+    padding: 0.5rem 0.8rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .settings-card,
+  .custom-lighting,
+  .device-card,
+  .display-panel {
+    border-radius: clamp(18px, 5vw, 22px);
+  }
+
+  .segmented-control {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .segmented-control button {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .display-header {
+    align-items: stretch;
+  }
+
+  .display-device-preview canvas {
+    width: min(45vw, 11rem);
+  }
+}
+
+@media (max-width: 420px) {
+  .image-presets > div {
+    gap: 0.35rem;
+  }
+
+  .display-header > span {
+    flex-basis: 100%;
+  }
+
+  .risk-notice {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 620px), (pointer: coarse) {
+  .color-presets button {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) {
+  button,
+  .primary-action,
+  .secondary-action,
+  .file-control,
+  select,
+  input:not([type="checkbox"]):not([type="color"]):not([type="range"]),
+  .segmented-control button {
+    min-height: 2.75rem;
+  }
+
+  .keyboard-key {
+    min-height: 0;
+  }
+}

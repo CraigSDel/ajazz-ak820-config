@@ -1,0 +1,384 @@
+/* Apple-inspired interface layer: quiet hierarchy, floating materials, and direct feedback. */
+:root {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+button:hover:not(:disabled):not(.keyboard-key) {
+  transform: none;
+}
+
+button:active:not(:disabled):not(.keyboard-key),
+.file-control:active:not(.is-disabled),
+.effect-picker summary:active {
+  transition-duration: 90ms;
+}
+
+.device-health-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--health-dot) 18%, transparent);
+}
+
+.panel h2,
+.panel h3,
+.settings-card-heading h3 {
+  color: var(--text);
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+.card-copy,
+.display-header p,
+.display-preview p,
+.display-controls p,
+.custom-lighting-heading p:last-child {
+  color: var(--muted);
+}
+
+.primary-action {
+  font-weight: 620;
+  box-shadow: none;
+}
+
+.primary-action:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+input[type="range"] {
+  height: 1.5rem;
+  min-height: 1.5rem;
+  accent-color: var(--accent);
+  background: transparent;
+}
+
+.checkbox-label input[type="checkbox"] {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.24);
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.checkbox-label input[type="checkbox"]::after {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+  content: "";
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.checkbox-label input[type="checkbox"]:checked {
+  background: #34c759;
+}
+
+.range-value {
+  color: var(--accent);
+  font-weight: 590;
+}
+
+.effect-picker summary:hover,
+.file-control:hover:not(.is-disabled) {
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+  transform: none;
+}
+
+.effect-picker small,
+.effect-option small,
+.color-picker-control small,
+.file-control small {
+  color: var(--muted);
+}
+
+.effect-picker-chevron {
+  border-color: #8e8e93;
+}
+
+.effect-options {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+
+.effect-option:hover:not(:disabled) {
+  border-color: transparent;
+  background: rgba(118, 118, 128, 0.1);
+}
+
+.effect-option.is-active {
+  border-color: rgba(0, 113, 227, 0.2);
+  box-shadow: none;
+}
+
+.effect-glyph {
+  border-color: rgba(255, 255, 255, 0.5);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ff6961, #ff375f);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.35),
+    0 5px 12px rgba(255, 55, 95, 0.2);
+}
+
+.effect-glyph.is-off {
+  background: #e5e5ea;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.hint strong {
+  color: var(--text);
+}
+
+.device-health small {
+  color: var(--muted);
+}
+
+.device-health.health-connected {
+  border-color: transparent;
+}
+
+.inline-status.is-error {
+  border: 0;
+}
+
+.draft-state,
+.capability-badge {
+  border: 0;
+  background: rgba(118, 118, 128, 0.1);
+  color: var(--muted);
+}
+
+.draft-state.is-dirty {
+  border: 0;
+}
+
+.draft-state.is-saved,
+.capability-badge.is-available {
+  border: 0;
+}
+
+.card-icon {
+  color: #636366;
+}
+
+.card-icon.is-clock::before {
+  border-color: #636366;
+}
+
+.card-icon.is-clock::after {
+  border-color: var(--accent);
+}
+
+.color-presets button {
+  border-color: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.color-presets button.is-active {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--accent);
+}
+
+.image-preset {
+  border: 1px solid var(--border);
+  color: #515154;
+}
+
+.image-preset:hover:not(:disabled) {
+  border-color: rgba(0, 113, 227, 0.32);
+  background: #fff;
+}
+
+.progress-status {
+  color: var(--muted);
+}
+
+.progress-status progress,
+.progress-status progress::-webkit-progress-bar {
+  background: rgba(118, 118, 128, 0.16);
+}
+
+.progress-status progress::-webkit-progress-value,
+.validation-progress span {
+  background: var(--accent);
+}
+
+.validation-progress {
+  background: rgba(118, 118, 128, 0.16);
+}
+
+.validation-results button.is-active {
+  border-color: transparent;
+  background: rgba(0, 113, 227, 0.12);
+  color: #0066cc;
+}
+
+.effect-report {
+  border-color: var(--border-strong);
+  background: #f2f2f7;
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000;
+    --surface-2: #1c1c1e;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #f5f5f7;
+    --muted: #a1a1a6;
+    color-scheme: dark;
+  }
+
+  .panel {
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .effect-picker summary:hover,
+  .file-control:hover:not(.is-disabled),
+  .image-preset:hover:not(:disabled) {
+    background: #48484a;
+  }
+
+  .effect-options {
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .card-icon,
+  .effect-report {
+    background: #2c2c2e;
+    color: #d1d1d6;
+  }
+
+  .card-icon.is-clock::before {
+    border-color: #d1d1d6;
+  }
+
+  .color-presets button {
+    border-color: #1c1c1e;
+  }
+
+  .color-presets button.is-active {
+    box-shadow:
+      0 0 0 2px #1c1c1e,
+      0 0 0 4px #0a84ff;
+  }
+
+  .risk-notice {
+    color: #d5ae65;
+  }
+
+  .risk-notice strong {
+    color: #f0c674;
+  }
+}
+
+@media (max-width: 520px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .panel,
+  .settings-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .panel,
+  .display-panel {
+    padding: 0.85rem;
+    border-radius: 20px;
+  }
+
+  .segmented-control {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .segmented-control button {
+    min-width: 0;
+  }
+
+  .settings-card,
+  .custom-simple-tools {
+    border-radius: 16px;
+  }
+
+  .risk-notice {
+    margin-top: 1.25rem;
+    padding: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .file-control,
+  .effect-picker summary {
+    transition:
+      opacity 120ms ease,
+      background-color 120ms ease;
+  }
+
+  button:active:not(:disabled):not(.keyboard-key),
+  .file-control:active:not(.is-disabled),
+  .effect-picker summary:active {
+    transform: none;
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .panel,
+  .effect-options {
+    background: var(--surface-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .panel,
+  .effect-options {
+    border: 1px solid var(--text);
+    background: var(--surface-2);
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  .effect-picker summary,
+  .file-control {
+    border: 1px solid currentColor;
+  }
+}

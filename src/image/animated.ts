@@ -1,229 +1,194 @@
-import { parseGIF, decompressFrames } from "gifuct-js";
+import { MAX_TFT_FRAMES, SCREEN_HEIGHT, SCREEN_WIDTH } from "../protocol/constants";
+import { containResize, type RgbColor } from "./resize";
 import { rgb888ToRgb565 } from "./rgb565";
-import { SCREEN_WIDTH, SCREEN_HEIGHT } from "../protocol/constants";
 
-export type AnimatedImage = {
+type AnimatedImage = {
   frames: Uint8Array[];
   delaysMs: number[];
 };
 
-export type DecodedGifFrame = {
-  dims: { left: number; top: number; width: number; height: number };
-  patch: Uint8ClampedArray;
-  disposalType: number;
-  delay: number;
-  transparentIndex?: number;
-};
-
-export type RasterizedFrame = {
-  rgba: Uint8ClampedArray;
-  delayMs: number;
-};
-
-/**
- * Compose a sequence of GIF frame patches onto a persistent full-canvas
- * RGBA buffer and emit a snapshot per frame, honoring per-pixel
- * transparency and GIF disposal methods.
- *
- * Disposal: 0/1 keep canvas, 2 restores prev frame's rect to background,
- * 3 restores to canvas state before prev frame was drawn.
- *
- * Why: gifuct-js's `patch` stores transparent pixels with alpha=0 but RGB
- * equal to colorTable[transparentIndex] (not zero). A 4-byte bulk copy
- * overwrites the previous frame's RGB with that placeholder, which then
- * renders as a solid blocky color in the RGB565 output. Spec-correct
- * compositing skips alpha=0 pixels entirely.
- */
-export function* rasterizeGifFrames(
-  decoded: readonly DecodedGifFrame[],
-  canvasWidth: number,
-  canvasHeight: number,
-  backgroundRgba: readonly [number, number, number, number],
-): Generator<RasterizedFrame, void, undefined> {
-  const composite = new Uint8ClampedArray(canvasWidth * canvasHeight * 4);
-
-  let prevDisposal = 0;
-  let prevDims: DecodedGifFrame["dims"] | null = null;
-  let prevSnapshot: Uint8ClampedArray | null = null;
-
-  for (const frame of decoded) {
-    if (prevDisposal === 2 && prevDims) {
-      fillRect(composite, canvasWidth, prevDims, backgroundRgba);
-    } else if (prevDisposal === 3 && prevSnapshot) {
-      composite.set(prevSnapshot);
-    }
-
-    prevSnapshot =
-      frame.disposalType === 3 ? new Uint8ClampedArray(composite) : null;
-
-    const { left, top, width, height } = frame.dims;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const srcIdx = (y * width + x) * 4;
-        if (frame.patch[srcIdx + 3] === 0) continue;
-        const dstIdx = ((top + y) * canvasWidth + (left + x)) * 4;
-        composite[dstIdx] = frame.patch[srcIdx];
-        composite[dstIdx + 1] = frame.patch[srcIdx + 1];
-        composite[dstIdx + 2] = frame.patch[srcIdx + 2];
-        composite[dstIdx + 3] = 255;
-      }
-    }
-
-    // Yield a fresh copy so the caller can hold the buffer past the next
-    // iteration; streaming consumers (production path) drop the reference
-    // immediately and GC reclaims before the next yield, keeping peak
-    // memory at ~3 * canvas_pixels regardless of frame count.
-    yield {
-      rgba: new Uint8ClampedArray(composite),
-      delayMs: frame.delay > 0 ? frame.delay : 100,
-    };
-
-    prevDisposal = frame.disposalType ?? 0;
-    prevDims = frame.dims;
-  }
-}
-
-function fillRect(
-  buffer: Uint8ClampedArray,
-  bufferWidth: number,
-  rect: { left: number; top: number; width: number; height: number },
-  color: readonly [number, number, number, number],
-): void {
-  for (let y = 0; y < rect.height; y++) {
-    for (let x = 0; x < rect.width; x++) {
-      const idx = ((rect.top + y) * bufferWidth + (rect.left + x)) * 4;
-      buffer[idx] = color[0];
-      buffer[idx + 1] = color[1];
-      buffer[idx + 2] = color[2];
-      buffer[idx + 3] = color[3];
-    }
-  }
-}
-
-/**
- * Nearest-neighbour cover-crop resize from source RGBA buffer to
- * SCREEN_WIDTH x SCREEN_HEIGHT RGBA buffer.
- *
- * This avoids canvas-to-canvas drawImage, which is broken in the
- * jsdom + node-canvas test environment (node-canvas drawImage only
- * accepts a real Canvas / Image, not the OffscreenCanvas polyfill).
- */
-function coverCropResize(
-  src: Uint8ClampedArray,
-  srcW: number,
-  srcH: number,
-): Uint8ClampedArray {
-  const dstW = SCREEN_WIDTH;
-  const dstH = SCREEN_HEIGHT;
-
-  const scale = Math.max(dstW / srcW, dstH / srcH);
-  const scaledW = srcW * scale;
-  const scaledH = srcH * scale;
-  const offX = (dstW - scaledW) / 2;
-  const offY = (dstH - scaledH) / 2;
-
-  const dst = new Uint8ClampedArray(dstW * dstH * 4);
-
-  for (let dy = 0; dy < dstH; dy++) {
-    for (let dx = 0; dx < dstW; dx++) {
-      const sx = Math.round((dx - offX) / scale);
-      const sy = Math.round((dy - offY) / scale);
-      const cx = Math.max(0, Math.min(srcW - 1, sx));
-      const cy = Math.max(0, Math.min(srcH - 1, sy));
-      const srcIdx = (cy * srcW + cx) * 4;
-      const dstIdx = (dy * dstW + dx) * 4;
-      dst[dstIdx] = src[srcIdx];
-      dst[dstIdx + 1] = src[srcIdx + 1];
-      dst[dstIdx + 2] = src[srcIdx + 2];
-      dst[dstIdx + 3] = src[srcIdx + 3];
-    }
-  }
-  return dst;
-}
-
-// Bounds against decompression-bomb GIFs. With streaming rasterization,
-// the dominant memory factor is gifuct-js's decompressFrames step which
-// holds *every* frame's RGBA patch simultaneously (sum of per-frame
-// descriptor.width × height). 50M patch pixels ≈ 200 MB during that step,
-// freed once we start streaming.
+// Bounds checked from the file header before anything is decoded, so a
+// hostile file can't make the browser allocate huge frames.
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const MAX_GIF_DIMENSION = 2048;
-const MAX_GIF_FRAMES = 256;
-const MAX_PATCH_PIXELS = 50_000_000;
+const MAX_DIMENSION = 2048;
 
-export async function processAnimatedImage(file: File): Promise<AnimatedImage> {
-  if (file.type !== "image/gif") {
-    throw new Error(`processAnimatedImage: expected image/gif, got ${file.type}`);
+type WebPInfo = {
+  animated: boolean;
+  width?: number;
+  height?: number;
+  frameCount: number;
+};
+
+/** The subset of WebCodecs `ImageDecoder` this module uses. */
+type BrowserImageDecoder = {
+  completed: Promise<void>;
+  tracks: { ready: Promise<void>; selectedTrack: { frameCount: number } | null };
+  decode(options: { frameIndex: number }): Promise<{
+    image: CanvasImageSource & {
+      displayWidth: number;
+      displayHeight: number;
+      duration: number | null;
+      close(): void;
+    };
+  }>;
+  close(): void;
+};
+
+type BrowserImageDecoderConstructor = new (options: {
+  data: ArrayBuffer;
+  type: string;
+}) => BrowserImageDecoder;
+
+/** Inspect the WebP RIFF container without decoding its potentially large pixels. */
+export function inspectWebP(data: ArrayBuffer): WebPInfo {
+  const bytes = new Uint8Array(data);
+  const view = new DataView(data);
+  const fourCc = (offset: number) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
+  if (bytes.length < 12 || fourCc(0) !== "RIFF" || fourCc(8) !== "WEBP") {
+    throw new Error("This isn't a valid WebP file.");
   }
+
+  let animated = false;
+  let frameCount = 0;
+  let width: number | undefined;
+  let height: number | undefined;
+  for (let offset = 12; offset + 8 <= bytes.length; ) {
+    const kind = fourCc(offset);
+    const size = view.getUint32(offset + 4, true);
+    const payload = offset + 8;
+    if (payload + size > bytes.length) {
+      throw new Error("This WebP file is truncated or damaged.");
+    }
+    if (kind === "VP8X" && size >= 10) {
+      animated ||= (bytes[payload] & 0x02) !== 0;
+      width = 1 + bytes[payload + 4] + (bytes[payload + 5] << 8) + (bytes[payload + 6] << 16);
+      height = 1 + bytes[payload + 7] + (bytes[payload + 8] << 8) + (bytes[payload + 9] << 16);
+    } else if (kind === "ANIM") {
+      animated = true;
+    } else if (kind === "ANMF") {
+      animated = true;
+      frameCount++;
+    }
+    offset = payload + size + (size & 1);
+  }
+  return { animated, width, height, frameCount };
+}
+
+function megabytes(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function assertFileSize(file: File): void {
   if (file.size > MAX_FILE_SIZE) {
     throw new Error(
-      `processAnimatedImage: file too large (${file.size} bytes, max ${MAX_FILE_SIZE})`,
+      `File is too large (${megabytes(file.size)}); animated images can be up to ${megabytes(MAX_FILE_SIZE)}.`,
     );
   }
+}
 
-  const arrayBuffer = await file.arrayBuffer();
-  const gif = parseGIF(arrayBuffer);
-
-  if (gif.lsd.width > MAX_GIF_DIMENSION || gif.lsd.height > MAX_GIF_DIMENSION) {
+function assertDimensions(width: number, height: number): void {
+  if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
     throw new Error(
-      `processAnimatedImage: canvas ${gif.lsd.width}x${gif.lsd.height} exceeds max ${MAX_GIF_DIMENSION}`,
+      `Animation is ${width} × ${height} px; animated images can be at most ${MAX_DIMENSION} px on each side.`,
     );
   }
+}
 
-  // CRITICAL: bound per-frame descriptor dims *before* decompressFrames.
-  // gifuct's LZW decoder allocates a pixel array of size
-  // descriptor.width × descriptor.height per frame; a malicious GIF can
-  // advertise huge per-frame dims independent of the LSD canvas and OOM
-  // the tab during decompression.
-  let frameCount = 0;
-  let totalPatchPixels = 0;
-  for (const f of gif.frames) {
-    if (!("image" in f)) continue;
-    const { width, height } = f.image.descriptor;
-    if (width > MAX_GIF_DIMENSION || height > MAX_GIF_DIMENSION) {
-      throw new Error(
-        `processAnimatedImage: frame descriptor ${width}x${height} exceeds max ${MAX_GIF_DIMENSION}`,
-      );
-    }
-    frameCount++;
-    totalPatchPixels += width * height;
-  }
-  if (frameCount === 0) {
-    throw new Error("processAnimatedImage: GIF has no frames");
-  }
-  if (frameCount > MAX_GIF_FRAMES) {
+function assertFrameCount(frameCount: number): void {
+  if (frameCount === 0) throw new Error("The animation has no frames.");
+  if (frameCount > MAX_TFT_FRAMES) {
     throw new Error(
-      `processAnimatedImage: ${frameCount} frames exceed max ${MAX_GIF_FRAMES}`,
+      `The animation has ${frameCount} frames; the keyboard supports at most ${MAX_TFT_FRAMES}.`,
     );
   }
-  if (totalPatchPixels > MAX_PATCH_PIXELS) {
+}
+
+export async function isAnimatedWebP(file: File): Promise<boolean> {
+  if (file.type !== "image/webp") return false;
+  assertFileSize(file);
+  return inspectWebP(await file.arrayBuffer()).animated;
+}
+
+/** Logical-screen size from the GIF header (bytes 6–9, little endian). */
+function readGifDimensions(bytes: Uint8Array): { width: number; height: number } {
+  const signature = String.fromCharCode(...bytes.subarray(0, 6));
+  if (bytes.length < 10 || (signature !== "GIF87a" && signature !== "GIF89a")) {
+    throw new Error("This isn't a valid GIF file.");
+  }
+  return { width: bytes[6] | (bytes[7] << 8), height: bytes[8] | (bytes[9] << 8) };
+}
+
+/**
+ * Decode an animated GIF or WebP with the browser's WebCodecs ImageDecoder,
+ * which composites every frame (transparency and disposal included), then
+ * fit each frame to the panel. The letterbox colour is chosen from the first
+ * frame and reused so borders don't flicker.
+ */
+export async function processAnimatedImage(file: File): Promise<AnimatedImage> {
+  if (file.type !== "image/gif" && file.type !== "image/webp") {
     throw new Error(
-      `processAnimatedImage: total patch pixels ${totalPatchPixels} exceed max ${MAX_PATCH_PIXELS}`,
+      `Expected an animated GIF or WebP image, not ${file.type || "an unknown type"}.`,
+    );
+  }
+  assertFileSize(file);
+  const data = await file.arrayBuffer();
+
+  if (file.type === "image/webp") {
+    const info = inspectWebP(data);
+    if (!info.animated) throw new Error("This WebP image is not animated.");
+    assertDimensions(info.width ?? 0, info.height ?? 0);
+    assertFrameCount(info.frameCount);
+  } else {
+    const { width, height } = readGifDimensions(new Uint8Array(data));
+    assertDimensions(width, height);
+  }
+
+  const ImageDecoderClass = (
+    globalThis as unknown as { ImageDecoder?: BrowserImageDecoderConstructor }
+  ).ImageDecoder;
+  if (!ImageDecoderClass) {
+    throw new Error(
+      "Animated images need a browser with the WebCodecs ImageDecoder API. Use a current Chrome or Edge.",
     );
   }
 
-  const decoded = decompressFrames(gif, /* buildPatch */ true);
-
-  // Background for disposal=2 cleanup: GCT[backgroundColorIndex] when the
-  // GIF has no transparency; otherwise treat background as transparent
-  // (matches browser decoder behaviour for transparent GIFs).
-  const hasTransparency = decoded.some((f) => f.transparentIndex !== undefined);
-  let bg: [number, number, number, number] = [0, 0, 0, 0];
-  if (!hasTransparency && gif.gct && gif.gct[gif.lsd.backgroundColorIndex]) {
-    const [r, g, b] = gif.gct[gif.lsd.backgroundColorIndex];
-    bg = [r, g, b, 255];
-  }
-
-  const composed = rasterizeGifFrames(decoded, gif.lsd.width, gif.lsd.height, bg);
-
+  const decoder = new ImageDecoderClass({ data, type: file.type });
   const frames: Uint8Array[] = [];
   const delaysMs: number[] = [];
+  let padding: RgbColor | undefined;
+  try {
+    // Frame counts are final once the whole (in-memory) file has been parsed.
+    await decoder.tracks.ready;
+    await decoder.completed;
+    const frameCount = decoder.tracks.selectedTrack?.frameCount ?? 0;
+    assertFrameCount(frameCount);
 
-  for (const { rgba, delayMs } of composed) {
-    const resized = coverCropResize(rgba, gif.lsd.width, gif.lsd.height);
-    frames.push(rgb888ToRgb565(resized, SCREEN_WIDTH, SCREEN_HEIGHT, "le"));
-    delaysMs.push(delayMs);
+    for (let frameIndex = 0; frameIndex < frameCount; frameIndex++) {
+      const { image } = await decoder.decode({ frameIndex });
+      try {
+        const width = image.displayWidth;
+        const height = image.displayHeight;
+        assertDimensions(width, height);
+        const canvas = new OffscreenCanvas(width, height);
+        const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D | null;
+        if (!ctx) throw new Error("This browser could not create a drawing surface.");
+        ctx.drawImage(image, 0, 0);
+        const rgba = ctx.getImageData(0, 0, width, height).data;
+        const resized = containResize(rgba, width, height, SCREEN_WIDTH, SCREEN_HEIGHT, padding);
+        padding = resized.padding;
+        frames.push(
+          rgb888ToRgb565(resized.rgba, SCREEN_WIDTH, SCREEN_HEIGHT, "le", { dither: true }),
+        );
+        // Durations are in microseconds. Like browsers, play delays of
+        // 10 ms or less (common in GIFs) at 100 ms.
+        const ms = (image.duration ?? 0) / 1000;
+        delaysMs.push(ms > 10 ? ms : 100);
+      } finally {
+        image.close();
+      }
+    }
+  } finally {
+    decoder.close();
   }
-
   return { frames, delaysMs };
 }

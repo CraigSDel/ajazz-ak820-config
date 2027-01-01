@@ -1,0 +1,320 @@
+/* Product-stage redesign -------------------------------------------------------
+   Inspired by Apple's product-page discipline: object first, chrome second. */
+:root {
+  --stage: #000;
+  --stage-surface: #101010;
+  --stage-raised: #1d1d1f;
+  --stage-text: #f5f5f7;
+  --stage-secondary: #a1a1a6;
+  --stage-tertiary: #6e6e73;
+  --stage-line: rgb(255 255 255 / 12%);
+  --stage-tint: #2997ff;
+
+  --bg-canvas: var(--stage);
+  --bg-content: var(--stage-surface);
+  --bg-elevated: var(--stage-raised);
+  --label-primary: var(--stage-text);
+  --label-secondary: var(--stage-secondary);
+  --separator: var(--stage-line);
+  --tint: var(--stage-tint);
+  --border-strong: rgb(255 255 255 / 20%);
+  --focus-ring: rgb(41 151 255 / 58%);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  background: var(--stage);
+  color: var(--stage-text);
+}
+
+body {
+  background:
+    radial-gradient(circle at 50% 24rem, rgb(36 72 112 / 16%), transparent 32rem), var(--stage);
+}
+
+.panel {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lighting-panel::before {
+  position: absolute;
+  z-index: -1;
+  top: -7rem;
+  left: 50%;
+  width: min(90vw, 78rem);
+  height: 35rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(18 89 150 / 20%), transparent 68%);
+  content: "";
+  filter: blur(12px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.segmented-control {
+  padding: 0.2rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.segmented-control button {
+  min-width: 7.25rem;
+  min-height: 2.15rem;
+  border-radius: 999px;
+  color: var(--stage-secondary);
+}
+
+.segmented-control button.is-active {
+  background: var(--stage-text);
+  box-shadow: none;
+  color: #000;
+}
+
+.keyboard-preview {
+  padding: clamp(0.75rem, 1.8vw, 1.35rem);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 26px;
+  background: linear-gradient(115deg, #111214, #3a3b3f 48%, #111214);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 30%),
+    inset 0 -5px #050505,
+    0 30px 55px rgb(0 0 0 / 55%),
+    0 60px 140px rgb(18 89 150 / 14%);
+}
+
+.keyboard-context {
+  color: var(--stage-tertiary);
+  font-size: 0.76rem;
+  letter-spacing: 0.01em;
+}
+
+.settings-card,
+.sleep-section,
+.custom-simple-tools,
+.effect-validation {
+  border: 0;
+  background: var(--stage-surface);
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%);
+}
+
+.settings-card-heading {
+  padding-bottom: 1.3rem;
+}
+
+.settings-card-heading h3,
+.sleep-section h3,
+.custom-lighting-heading h3 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.eyebrow {
+  color: var(--stage-tertiary);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+}
+
+.effect-picker summary,
+.color-picker-control,
+.file-control,
+.custom-color-control > span,
+input,
+select,
+textarea {
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: #1b1b1d;
+  color: var(--stage-text);
+  box-shadow: none;
+}
+
+.effect-picker summary {
+  min-height: 5.2rem;
+  border-radius: 18px;
+}
+
+.effect-picker summary:hover,
+.file-control:hover:not(.is-disabled) {
+  border-color: rgb(255 255 255 / 22%);
+  background: #242426;
+}
+
+.effect-options {
+  border-color: rgb(255 255 255 / 14%);
+  border-radius: 22px;
+  background: rgb(29 29 31 / 94%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 60%);
+}
+
+.effect-option.is-active {
+  background: rgb(41 151 255 / 14%);
+}
+
+.primary-action {
+  min-height: 2.4rem;
+  padding-inline: 1.15rem;
+  border-radius: 999px;
+  background: #0071e3;
+  color: #fff;
+}
+
+.primary-action:hover:not(:disabled) {
+  background: #0077ed;
+}
+
+.secondary-action {
+  border-radius: 999px;
+  background: rgb(41 151 255 / 13%);
+  color: var(--stage-tint);
+}
+
+.sleep-section button {
+  border-radius: 999px;
+}
+
+.draft-state,
+.capability-badge {
+  border-radius: 999px;
+}
+
+.display-panel {
+  margin-inline: auto;
+  background: var(--stage-surface);
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%);
+}
+
+.display-header h3 {
+  font-size: 1.75rem;
+  letter-spacing: -0.04em;
+}
+
+.display-device-preview canvas {
+  border: 8px solid #232325;
+  border-radius: 28px;
+  box-shadow: 0 30px 60px rgb(0 0 0 / 55%);
+}
+
+.image-preset {
+  border-color: transparent;
+  border-radius: 16px;
+  background: var(--stage-raised);
+}
+
+.image-preset img {
+  border-radius: 11px;
+}
+
+.device-card {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: 28px;
+  background: var(--stage-surface);
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%);
+}
+
+.device-health,
+.hint,
+.effect-behavior,
+.inline-status,
+.lighting-feedback {
+  border: 0;
+  border-radius: 16px;
+  background: var(--stage-raised);
+}
+
+.custom-lighting {
+  background: var(--stage-surface);
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%);
+}
+
+.custom-simple-tools {
+  border-radius: 20px;
+  background: var(--stage-raised);
+}
+
+.risk-notice {
+  margin: 2rem auto 0;
+  border: 0;
+  border-radius: 18px;
+  background: rgb(255 214 10 / 7%);
+  color: var(--stage-tertiary);
+}
+
+.risk-notice strong {
+  color: var(--stage-secondary);
+}
+
+@media (max-width: 620px) {
+  .display-panel,
+  .device-card,
+  .custom-lighting {
+    padding: 1.15rem;
+  }
+}
+
+/* Final desktop fit: the product and its inspector share one viewport. */
+@media (min-width: 881px) {
+  .settings-card {
+    padding: 1.05rem 1.15rem;
+  }
+
+  .settings-card-heading {
+    padding-bottom: 0.7rem;
+  }
+
+  .effect-picker summary {
+    min-height: 3.85rem;
+  }
+
+  .risk-notice {
+    margin-top: 0.65rem;
+    padding: 0.5rem 0.8rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .keyboard-preview {
+    padding: 0.8rem;
+  }
+
+  .effect-picker small,
+  .effect-option small {
+    display: none;
+  }
+
+  .color-picker-control {
+    min-height: 3.6rem;
+  }
+
+  .color-presets {
+    gap: 0.35rem;
+  }
+
+  .color-presets button {
+    width: 1.75rem;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    min-height: 1.75rem;
+  }
+
+  .custom-lighting {
+    padding: 1rem;
+  }
+
+  .custom-lighting-heading {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .custom-simple-tools {
+    padding: 0.75rem;
+  }
+
+  .risk-notice {
+    width: min(calc(100% - 3rem), 1290px);
+  }
+}
