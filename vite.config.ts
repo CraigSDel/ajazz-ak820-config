@@ -5,9 +5,9 @@ export default defineConfig({
   // Preact's automatic JSX runtime: same component model as React at a
   // fraction of the bundle size.
   oxc: { jsx: { runtime: "automatic", importSource: "preact" } },
-  // CI derives this from the repository name so forks deploy under the
-  // correct GitHub Pages project path. Keep the canonical path as the local
-  // default so development and previews behave like production.
+  // CI takes this from the GitHub Pages settings, so forks and custom domains
+  // both deploy under the correct path. The local default is a subpath, which
+  // exposes asset URLs that wrongly assume the site root.
   base: process.env.BASE_PATH ?? "/ajazz-ak820-config/",
   // WebHID (Chromium 89) and WebCodecs ImageDecoder (Chromium 94) already
   // limit the app to Chromium 94+, so don't ship syntax for older browsers.

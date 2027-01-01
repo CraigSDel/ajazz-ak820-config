@@ -57,14 +57,16 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+      - name: Configure GitHub Pages
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
       - name: Build site
         run: npm run build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
-
-      - name: Configure GitHub Pages
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
+          # Empty on a custom domain, and on pull requests, which never deploy.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
 
       - name: Upload site artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

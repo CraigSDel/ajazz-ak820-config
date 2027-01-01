@@ -4,7 +4,7 @@ Configure the lighting and 128 × 128 TFT display on an AJAZZ AK820 Pro from a
 Chromium browser. Nothing needs to be installed: the app communicates directly
 with the keyboard over USB using WebHID.
 
-**[Open the configurator](https://craigsdel.github.io/ajazz-ak820-config/)**
+**[Open the configurator](https://ajazz-ak820.github.io/)**
 
 > [!WARNING]
 > This is an independent, community-built project based on a reverse-engineered
@@ -35,7 +35,7 @@ V2, and Sonix-based models—are not supported.
 
 1. Connect the keyboard with a **data-capable USB-C cable**.
 2. Set the keyboard's mode switch to **wired**.
-3. Open the [web configurator](https://craigsdel.github.io/ajazz-ak820-config/)
+3. Open the [web configurator](https://ajazz-ak820.github.io/)
    in Chrome or Edge.
 4. Select **Device → Connect keyboard**, then choose the keyboard in the browser
    prompt. Grant access to both vendor HID interfaces if prompted. After that,
@@ -160,8 +160,8 @@ known, the operation attempted, and the complete error message.
 Prerequisites: Node.js 22 (or a compatible current release) and npm.
 
 ```bash
-git clone https://github.com/craigsdel/ajazz-ak820-config.git
-cd ajazz-ak820-config
+git clone https://github.com/ajazz-ak820/ajazz-ak820.github.io.git
+cd ajazz-ak820.github.io
 npm ci
 npm run dev
 ```
@@ -267,8 +267,8 @@ must be delivered as HTTP headers cannot all be enforced. In particular,
 ## Deployment
 
 GitHub Actions tests, lints, and builds pull requests to `main`. Pushes to
-`main` run the same checks and deploy to GitHub Pages. Forks derive their Pages
-base path from the repository name. For a first deployment, select **GitHub
+`main` run the same checks and deploy to GitHub Pages. The base path comes from
+the repository's Pages settings. For a first deployment, select **GitHub
 Actions** as the source under **Settings → Pages**.
 
 ## Credits
