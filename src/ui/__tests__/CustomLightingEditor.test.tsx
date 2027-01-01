@@ -40,6 +40,8 @@ async function renderEditor() {
   return { controller, ...view };
 }
 
+const isPressed = (button: HTMLElement) => button.getAttribute("aria-pressed") === "true";
+
 describe("CustomLightingEditor", () => {
   test("uses the standard feature interface without the optional command interface", async () => {
     const view = await renderEditor();
@@ -63,6 +65,49 @@ describe("CustomLightingEditor", () => {
     expect(view.getByRole("button", { name: "W" }).getAttribute("style")).toContain("#00ff00");
     fireEvent.click(view.getByRole("button", { name: "Clear all" }));
     expect(view.getByRole("button", { name: "W" }).getAttribute("style")).toContain("#000000");
+  });
+
+  test("paints every key that a touch drags across", async () => {
+    const view = await renderEditor();
+    const q = view.getByRole("button", { name: "Q" });
+    const w = view.getByRole("button", { name: "W" });
+    // Browsers capture a touch on the key it starts on; jsdom has no pointer capture.
+    const releasePointerCapture = vi.fn();
+    Object.assign(q, { hasPointerCapture: () => true, releasePointerCapture });
+
+    fireEvent.pointerDown(q, { buttons: 1, pointerId: 7 });
+    fireEvent.pointerEnter(w, { buttons: 1, pointerId: 7 });
+
+    expect(releasePointerCapture).toHaveBeenCalledWith(7);
+    expect(q.getAttribute("style")).toContain("#ff0000");
+    expect(w.getAttribute("style")).toContain("#ff0000");
+  });
+
+  test("moves the tab stop into the half of the keyboard that is shown", async () => {
+    const view = await renderEditor();
+    expect(isPressed(view.getByRole("button", { name: "All keys" }))).toBe(true);
+
+    fireEvent.click(view.getByRole("button", { name: "Right half" }));
+
+    expect(isPressed(view.getByRole("button", { name: "Right half" }))).toBe(true);
+    expect(view.getByRole("button", { name: "Esc" }).getAttribute("tabindex")).toBe("-1");
+    expect(view.getByRole("button", { name: "F8" }).getAttribute("tabindex")).toBe("0");
+  });
+
+  test("shows the other half when an arrow key moves focus into it", async () => {
+    const view = await renderEditor();
+    fireEvent.click(view.getByRole("button", { name: "Right half" }));
+
+    fireEvent.keyDown(view.getByRole("button", { name: "F8" }), { key: "ArrowLeft" });
+
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "F7" }));
+    expect(isPressed(view.getByRole("button", { name: "Left half" }))).toBe(true);
+  });
+
+  test("keeps showing all keys when an arrow key moves focus", async () => {
+    const view = await renderEditor();
+    fireEvent.keyDown(view.getByRole("button", { name: "F7" }), { key: "ArrowRight" });
+    expect(isPressed(view.getByRole("button", { name: "All keys" }))).toBe(true);
   });
 
   test("uses one tab stop and arrow-key navigation across the keyboard", async () => {

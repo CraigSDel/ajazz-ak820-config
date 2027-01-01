@@ -6,7 +6,6 @@
   --measure-form: 48rem;
   --inspector-width: 22rem;
   --layout-gap: 1.5rem;
-  --route-gap: 1.5rem;
   --panel-inset: 1.5rem;
   --radius-control: 8px;
   --radius-group: 12px;
@@ -236,15 +235,32 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
   line-height: 1.5;
 }
 
-.lighting-mode-switch {
+.segmented-control {
   flex: 0 0 auto;
 }
 
-.lighting-workbench .keyboard-preview {
+.keyboard-stage {
   grid-area: preview;
+  min-width: 0;
+}
+
+.keyboard-stage .keyboard-preview {
   width: 100%;
   margin: 0;
-  align-self: start;
+}
+
+/* Painting drags across keys. Without this, a touch would scroll the page instead. */
+.keyboard-preview.is-per-key {
+  touch-action: pinch-zoom;
+}
+
+.keyboard-preview.is-per-key .keyboard-key {
+  touch-action: inherit;
+}
+
+/* Only narrow screens enlarge part of the keyboard. */
+.keyboard-part-switch {
+  display: none;
 }
 
 .lighting-workbench .keyboard-context {
@@ -269,7 +285,7 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
 .lighting-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 0.5rem 1rem;
 }
 
@@ -311,6 +327,11 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
   justify-content: flex-end;
 }
 
+/* Nothing can be applied in a browser without WebHID, so the bar must not cover the controls. */
+.browser-notice ~ .app :is(.lighting-apply-bar, .custom-apply-actions) {
+  position: static;
+}
+
 .lighting-apply-bar > span {
   min-width: 0;
   flex: 1 1 10rem;
@@ -327,61 +348,99 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
 }
 
 .lighting-workbench .sleep-section {
-  display: grid;
   grid-area: sleep;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 1rem;
-  padding: var(--panel-inset);
 }
 
-.lighting-workbench .sleep-section-heading {
-  grid-column: 1;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--stage-line);
+.sleep-section > summary {
+  color: var(--stage-text);
 }
 
-.lighting-workbench .sleep-section-heading .eyebrow {
-  margin: 0 0 0.25rem;
-}
-
-.lighting-workbench .sleep-section-heading h3 {
+.sleep-section > summary h3 {
   margin: 0;
-  font-size: 1.35rem;
   line-height: 1.15;
-  letter-spacing: -0.03em;
 }
 
-.lighting-workbench .sleep-section label {
+.sleep-section-controls {
   display: grid;
-  grid-column: 1;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--stage-line);
+}
+
+.sleep-section-controls label {
   gap: 0.5rem;
-  margin: 0;
   color: var(--stage-text);
   font-size: 0.9rem;
   font-weight: 580;
 }
 
-.lighting-workbench .sleep-section select {
-  width: 100%;
+.sleep-section-controls select {
   min-height: 3.6rem;
-  margin: 0;
   padding-inline: 1rem 2.5rem;
   border-radius: 16px;
   font-size: 1rem;
 }
 
-.lighting-workbench .sleep-section > button {
-  grid-column: 1;
-  width: 100%;
+.sleep-section-controls > button {
   min-height: 2.4rem;
-  margin: 0;
-  justify-self: stretch;
 }
 
-.lighting-workbench .sleep-section > .lighting-feedback {
-  grid-column: 1;
+.sleep-section-controls > .lighting-feedback {
   margin: 0;
+}
+
+/* Collapsible sections ------------------------------------------------------- */
+.sleep-section > summary,
+.custom-lighting > .effect-behavior > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sleep-section > summary::-webkit-details-marker,
+.custom-lighting > .effect-behavior > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sleep-section > summary::after,
+.custom-lighting > .effect-behavior > summary::after {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.25rem;
+  border-right: 2px solid var(--stage-secondary);
+  border-bottom: 2px solid var(--stage-secondary);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.sleep-section[open] > summary::after,
+.custom-lighting > .effect-behavior[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.custom-lighting > .effect-behavior > p {
+  margin: 0.5rem 0 0;
+}
+
+.risk-notice.browser-notice {
+  margin-top: 0.75rem;
+  color: var(--stage-text);
+  font-size: 0.9rem;
+}
+
+.risk-notice.browser-notice strong {
+  color: inherit;
+}
+
+summary:focus-visible {
+  border-radius: var(--radius-control);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .settings-card,
@@ -464,14 +523,9 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
 
 @media (max-width: 1024px) {
   .lighting-workbench {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "toolbar"
-      "preview"
-      "caption"
-      "inspector"
-      "sleep";
-    grid-template-rows: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .device-workspace {
@@ -496,12 +550,11 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
 
 @media (max-width: 620px) {
   .lighting-page-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0.75rem;
+    padding: 0;
+    border: 0;
   }
 
-  .lighting-mode-switch {
+  .segmented-control {
     width: 100%;
   }
 
@@ -529,7 +582,10 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
 
 @media (pointer: coarse) {
   .connection-pill,
-  .workspace-nav button {
+  .workspace-nav button,
+  .sleep-section-controls > button,
+  .sleep-section > summary,
+  .custom-lighting > .effect-behavior > summary {
     min-height: 2.75rem;
   }
 }

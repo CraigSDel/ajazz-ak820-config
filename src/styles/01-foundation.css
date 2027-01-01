@@ -39,7 +39,6 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  border-top: 1px solid var(--border);
   line-height: 1.5;
 }
 
@@ -185,11 +184,11 @@ fieldset {
   border: 0;
 }
 
-.lighting-mode-switch {
+.segmented-control {
   display: inline-flex;
 }
 
-.lighting-mode-switch button {
+.segmented-control button {
   border: 0;
   background: transparent;
 }
@@ -215,14 +214,6 @@ fieldset {
   padding: 0.3rem 0.55rem;
   font-size: 0.72rem;
   white-space: nowrap;
-}
-
-.draft-state.is-dirty {
-  border-color: #7d5537;
-}
-
-.draft-state.is-saved {
-  border-color: #315f4b;
 }
 
 .effect-behavior {
@@ -344,7 +335,7 @@ fieldset {
 
 /* Compact desktop fold --------------------------------------------------------- */
 @media (min-width: 881px) {
-  .lighting-mode-switch button {
+  .segmented-control button {
     min-height: 1.9rem;
   }
 
@@ -402,7 +393,6 @@ fieldset {
   }
 
   .custom-simple-tools {
-    grid-template-columns: minmax(0, 1fr) repeat(2, auto);
     padding: 0.8rem;
   }
 
@@ -420,8 +410,7 @@ fieldset {
     padding-bottom: 0.5rem;
   }
 
-  .settings-card-heading .eyebrow,
-  .sleep-section-heading .eyebrow {
+  .settings-card-heading .eyebrow {
     display: none;
   }
 
@@ -654,10 +643,6 @@ fieldset {
   font-variant-numeric: tabular-nums;
 }
 
-.primary-action {
-  border-color: #c84b49;
-}
-
 label {
   display: grid;
   gap: 0.35rem;
@@ -683,7 +668,6 @@ select {
 }
 
 .keyboard-preview {
-  overflow-x: auto;
   min-width: 0;
   max-width: 100%;
 }
@@ -870,10 +854,6 @@ select {
   line-height: 1.45;
 }
 
-.inline-status.is-error {
-  border-color: #744044;
-}
-
 .image-selection ol {
   max-height: 10rem;
   margin: 0.65rem 0 0;
@@ -906,9 +886,8 @@ select {
 
 .keyboard-deck {
   display: grid;
-  grid-template-columns: minmax(535px, 1fr) 2.65rem;
+  grid-template-columns: minmax(0, 1fr) 2.65rem;
   gap: 0.42rem;
-  min-width: 580px;
 }
 
 .keyboard-side {
@@ -1049,7 +1028,6 @@ select {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  padding-top: 0.25rem;
 }
 
 .custom-lighting-heading {
@@ -1122,18 +1100,6 @@ select {
   font-size: 0.75rem;
 }
 
-.capability-badge.is-available {
-  border-color: #47765b;
-}
-
-.keyboard-preview p {
-  min-width: 580px;
-  margin: 0.65rem 0 0;
-  color: #89919a;
-  font-size: 0.72rem;
-  text-align: center;
-}
-
 /* Large monitors get a roomier workspace without distorting the hardware preview. */
 @media (min-width: 1280px) {
   .keyboard-preview {
@@ -1142,12 +1108,6 @@ select {
     margin-bottom: 1.5rem;
     margin-left: auto;
     padding: 1.05rem;
-  }
-
-  .keyboard-row,
-  .keyboard-keys,
-  .keyboard-preview p {
-    min-width: 680px;
   }
 
   .keyboard-row,
@@ -1162,8 +1122,7 @@ select {
   }
 
   .keyboard-deck {
-    grid-template-columns: minmax(630px, 1fr) 3.15rem;
-    min-width: 680px;
+    grid-template-columns: minmax(0, 1fr) 3.15rem;
   }
 
   .keyboard-knob {
@@ -1186,30 +1145,14 @@ select {
     height: 2.55rem;
   }
 
-  .keyboard-preview p {
-    margin-top: 0.85rem;
-    font-size: 0.78rem;
-  }
-
   .display-preview canvas {
     width: min(100%, 380px);
-  }
-}
-
-@media (max-width: 880px) {
-  .display-panel {
-    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 520px) {
   .risk-notice {
     align-items: flex-start;
-  }
-
-  .display-preview {
-    min-height: 16rem;
-    padding: 0.75rem;
   }
 
   .display-device-preview {
@@ -1223,16 +1166,5 @@ select {
 
   .effect-picker summary {
     grid-template-columns: 2.8rem minmax(0, 1fr) auto;
-  }
-
-  .color-presets button {
-    width: 2.4rem;
-    min-width: 2.4rem;
-    height: 2.4rem;
-    min-height: 2.4rem;
-  }
-
-  .custom-simple-tools {
-    grid-template-columns: 1fr;
   }
 }

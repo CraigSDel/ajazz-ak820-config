@@ -1,4 +1,4 @@
-export type ContainRect = {
+type ContainRect = {
   x: number;
   y: number;
   width: number;
@@ -89,7 +89,7 @@ export function findDominantColor(
   ];
 }
 
-export function fillContainPadding(
+function fillContainPadding(
   destination: Uint8ClampedArray,
   destinationWidth: number,
   destinationHeight: number,
@@ -117,7 +117,7 @@ export function fillContainPadding(
   }
 }
 
-export function containsTransparency(
+function containsTransparency(
   source: Uint8ClampedArray,
   sourceWidth: number,
   sourceHeight: number,
@@ -138,7 +138,7 @@ export function containsTransparency(
 }
 
 /** RGB565 has no alpha channel, so composite transparent pixels onto black. */
-export function flattenTransparencyOntoBlack(source: Uint8ClampedArray): void {
+function flattenTransparencyOntoBlack(source: Uint8ClampedArray): void {
   for (let offset = 0; offset < source.length; offset += 4) {
     const alpha = source[offset + 3];
     source[offset] = Math.round((source[offset] * alpha) / 255);
@@ -222,7 +222,7 @@ function clampIndex(value: number, length: number): number {
   return value < 0 ? 0 : value >= length ? length - 1 : value;
 }
 
-export type ContainResult = {
+type ContainResult = {
   rgba: Uint8ClampedArray;
   /** Padding colour that was applied; reuse it to keep animation borders stable. */
   padding: RgbColor;

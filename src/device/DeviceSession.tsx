@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "p
 import { DeviceFailure } from "./errors";
 import type { DeviceController, DeviceTransport } from "./types";
 
-export type DeviceOperationName =
+type DeviceOperationName =
   | "time sync"
   | "image upload"
   | "lighting"
@@ -17,7 +17,7 @@ type ActiveOperation = {
   settled: Promise<void>;
 };
 
-export type RunOperationOptions = {
+type RunOperationOptions = {
   /**
    * Hold the device lock without publishing `activeOperation`. Used by
    * high-frequency streams (live per-key RGB) so each ~100 ms transfer
@@ -26,7 +26,7 @@ export type RunOperationOptions = {
   background?: boolean;
 };
 
-export type DeviceSessionValue = {
+type DeviceSessionValue = {
   controller: DeviceController;
   connected: boolean;
   lastResponseAt: Date | null;

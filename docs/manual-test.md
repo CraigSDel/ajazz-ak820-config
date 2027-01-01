@@ -18,11 +18,13 @@ error, and the app reconnects by itself after the reload and the replug.
 1. Upload a square PNG.
 2. Upload a wide PNG and confirm the whole image remains visible with padding.
 3. Upload a short animated GIF or WebP.
-4. During a second animation upload, disconnect the cable and confirm the app
+4. Clear the images, add two different images one at a time, and send them.
+5. During a second animation upload, disconnect the cable and confirm the app
    reports failure and can reconnect.
 
-Pass: static images match the preview, animation timing is reasonable, and the
-app recovers after interruption. Transparent padding should appear black.
+Pass: static images match the preview, animation timing is reasonable,
+images added one at a time play in the order they were added, and the app
+recovers after interruption. Transparent padding should appear black.
 
 ## 3. Preset lighting canaries
 
@@ -109,16 +111,20 @@ reconnection works.
 With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
 1440 px wide, and at 200% zoom.
 
-1. Confirm the header shows the tabs and the connection text, with the tabs on
-   a second row at 620 px and below.
-2. Scroll Lighting in both modes and confirm Apply stays visible while the
-   controls scroll.
+1. Confirm the header shows the tabs and the connection text, with the tabs in
+   a bar at the bottom of the screen at 620 px and below.
+2. In Chrome or Edge, scroll Lighting in both modes and confirm Apply stays
+   visible while the controls scroll. At 620 px and below, confirm the effect
+   preview stays visible too.
 3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
    effect controls otherwise. Confirm the Device cards sit side by side only
    above 1024 px.
 4. Tab through every control, and open the effect list near the bottom of the
    screen.
-5. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
+5. On a touch screen at 620 px or below, open Per-key, choose Left and then
+   Right, and drag a finger across several keys. Confirm each one is painted and
+   the page does not scroll.
+6. After a failed Apply, in a short window (1280 x 600 and 320 x 640), tab
    forwards and backwards through every control again. To make Apply fail,
    connect the keyboard and unplug it while the transfer runs, or use a browser
    stub; skip this step if you cannot.

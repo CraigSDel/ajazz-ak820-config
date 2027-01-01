@@ -27,7 +27,8 @@ losing the per-key draft, or shifting the page.
 Above 1024 px the keyboard and lighting sleep sit beside the inspector;
 narrower, they stack, with sleep after the effect controls. The Apply button
 with its hint and result (and the per-key Apply/Stop button with its result) is
-sticky at the bottom of the screen while its controls are in view. A sticky
+sticky at the bottom of the screen while its controls are in view. In a browser
+without WebHID it is not sticky, because nothing can be applied there. A sticky
 element in a grid can be held inside its own row, so its parent is a flex
 container.
 
@@ -61,12 +62,24 @@ to press physical keys.
 Desktop layouts keep preview and controls together without exceeding the
 content width, and the Device cards sit side by side above 1024 px. Narrow
 layouts stack panels, keep controls full-width, and avoid horizontal overflow.
-The virtual keyboard may scale or scroll internally but must not enlarge the
-document viewport.
+The virtual keyboard scales to the available width and never scrolls.
 
-At 620 px and below the tabs form the header's second row, in equal columns,
-and secondary descriptions stay out of view. The connection text is shown at
-every width. Scroll padding keeps a focused control clear of the header and the
+At 620 px and below:
+
+- The header is one row, and the tabs form a bar at the bottom of the screen.
+  Apply sticks just above that bar.
+- The whole keyboard fits the screen. The per-key editor can enlarge its left or
+  right half; the arrow keys switch halves when focus crosses the middle.
+- The effect preview stays below the header while its controls scroll, if the
+  screen is at least 600 px high.
+- Lighting sleep and the live-lighting explanation start closed, and
+  introductory text is hidden.
+
+A backdrop filter on the header would hold the fixed tab bar inside it, so the
+narrow header is opaque. Touch pointers stay captured by the key they start on,
+so the per-key editor releases the capture to let a drag paint other keys.
+
+The connection text is shown at every width. Scroll padding keeps a focused control clear of the header and the
 sticky Apply bar. Touch targets are at least 44 px high.
 
 ## Accessibility

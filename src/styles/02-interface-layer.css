@@ -1,7 +1,5 @@
 /* Apple-inspired interface layer: quiet hierarchy, floating materials, and direct feedback. */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-  font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -12,7 +10,6 @@ html {
 
 body {
   min-height: 100vh;
-  background-attachment: fixed;
 }
 
 button,
@@ -57,10 +54,6 @@ button:active:not(:disabled):not(.keyboard-key),
 .display-controls p,
 .custom-lighting-heading p:last-child {
   color: var(--muted);
-}
-
-.secondary-action:hover:not(:disabled) {
-  border-color: transparent;
 }
 
 .primary-action {
@@ -254,28 +247,15 @@ input[type="range"] {
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000;
-    --surface-1: rgba(36, 36, 38, 0.72);
     --surface-2: #1c1c1e;
-    --surface-3: #2c2c2e;
     --border: rgba(255, 255, 255, 0.09);
     --text: #f5f5f7;
     --muted: #a1a1a6;
-    --shadow-card: 0 1px 1px rgba(255, 255, 255, 0.04), 0 20px 55px rgba(0, 0, 0, 0.36);
     color-scheme: dark;
-  }
-
-  .lighting-mode-switch button.is-active {
-    background: #3a3a3c;
   }
 
   .panel {
     border-color: rgba(255, 255, 255, 0.1);
-  }
-
-  .settings-card,
-  .sleep-section,
-  .custom-simple-tools {
-    background: rgba(44, 44, 46, 0.74);
   }
 
   .effect-picker summary:hover,
@@ -339,25 +319,13 @@ input[type="range"] {
     border-radius: 20px;
   }
 
-  .keyboard-preview {
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .keyboard-preview::-webkit-scrollbar {
-    display: none;
-  }
-
-  .lighting-mode-switch {
+  .segmented-control {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
   }
 
-  .lighting-mode-switch button {
+  .segmented-control button {
     min-width: 0;
   }
 

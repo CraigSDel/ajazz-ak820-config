@@ -3,6 +3,7 @@ import { useDeviceSession } from "../device/DeviceSession";
 import { rememberSentLighting } from "../lighting/storage";
 import { setLightingSleepTime } from "../operations";
 import { LightingSleepTime, type LightingSleepTime as SleepTime } from "../protocol/lighting-sleep";
+import { NarrowScreenDetails } from "./NarrowScreenDetails";
 import { errorMessage } from "./text";
 
 /** The lighting sleep timer. It is sent on its own, separately from the effect. */
@@ -28,39 +29,37 @@ export function LightingSleepSettings({ initial }: { initial: SleepTime | undefi
   };
 
   return (
-    <div className="sleep-section">
-      <div className="sleep-section-heading">
-        <p className="eyebrow">Power saving</p>
-        <h3>Lighting sleep</h3>
+    <NarrowScreenDetails className="sleep-section" summary={<h3>Lighting sleep</h3>}>
+      <div className="sleep-section-controls">
+        <label>
+          Turn lighting off after
+          <select
+            aria-label="Lighting sleep timeout"
+            value={sleepTime}
+            disabled={busy}
+            onChange={(event) => {
+              setSleepTime(Number(event.currentTarget.value) as SleepTime);
+              setSleepStatus(null);
+            }}
+          >
+            <option value={LightingSleepTime.Never}>Never</option>
+            <option value={LightingSleepTime.OneMinute}>1 minute</option>
+            <option value={LightingSleepTime.FiveMinutes}>5 minutes</option>
+            <option value={LightingSleepTime.ThirtyMinutes}>30 minutes</option>
+          </select>
+        </label>
+        <button type="button" disabled={!connected || busy} onClick={applySleep}>
+          Apply sleep timeout
+        </button>
+        {sentSleepTime !== null && sentSleepTime !== sleepTime && (
+          <p className="lighting-feedback">Not sent yet.</p>
+        )}
+        {sleepStatus && (
+          <p className="lighting-feedback" role="status" aria-live="polite">
+            {sleepStatus}
+          </p>
+        )}
       </div>
-      <label>
-        Turn lighting off after
-        <select
-          aria-label="Lighting sleep timeout"
-          value={sleepTime}
-          disabled={busy}
-          onChange={(event) => {
-            setSleepTime(Number(event.currentTarget.value) as SleepTime);
-            setSleepStatus(null);
-          }}
-        >
-          <option value={LightingSleepTime.Never}>Never</option>
-          <option value={LightingSleepTime.OneMinute}>1 minute</option>
-          <option value={LightingSleepTime.FiveMinutes}>5 minutes</option>
-          <option value={LightingSleepTime.ThirtyMinutes}>30 minutes</option>
-        </select>
-      </label>
-      <button type="button" disabled={!connected || busy} onClick={applySleep}>
-        Apply sleep timeout
-      </button>
-      {sentSleepTime !== null && sentSleepTime !== sleepTime && (
-        <p className="lighting-feedback">Not sent yet.</p>
-      )}
-      {sleepStatus && (
-        <p className="lighting-feedback" role="status" aria-live="polite">
-          {sleepStatus}
-        </p>
-      )}
-    </div>
+    </NarrowScreenDetails>
   );
 }

@@ -25,10 +25,10 @@ paths:
 
 ## Styles
 
-- Later files in `src/styles/` override earlier ones, so keep the import order in `src/index.css`. Change the existing rule instead of overriding it again.
+- Later files in `src/styles/` override earlier ones, so keep the import order in `src/index.css`. Change the existing rule instead of overriding it again. When a later rule with the same selector and media query replaces a declaration, delete the earlier one.
 - Reuse the custom properties in `src/styles/01-foundation.css`.
 - Write `-webkit-backdrop-filter` before `backdrop-filter`: the minifier drops the wrong one otherwise.
-- Nothing may widen the page at 320 px. Only the keyboard preview scrolls sideways.
+- Nothing may widen the page or scroll sideways at 320 px. The keyboard preview scales to fit.
 - Join class names with `classNames` from `src/ui/text.ts`.
 
 ## Security

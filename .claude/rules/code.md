@@ -31,6 +31,7 @@ paths:
 - Tests live in `__tests__/` beside the code.
 - Every behaviour change has a test. Every bug fix has a test that fails without the fix.
 - Name a test after the expected behaviour, and test one behaviour. Cover failures and boundaries.
+- When a second test needs the same setup, move it into a helper in that file, such as `renderPanel`.
 - Assert on what a user sees or what is sent to the device, not on internal state.
 - Do not depend on the real time, the network, a real device or test order. Use `vi.useFakeTimers()` for delays.
 - Never lower the coverage thresholds in `vite.config.ts`.

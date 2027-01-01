@@ -2,26 +2,21 @@
    Inspired by Apple's product-page discipline: object first, chrome second. */
 :root {
   --stage: #000;
-  --stage-soft: #080808;
   --stage-surface: #101010;
   --stage-raised: #1d1d1f;
-  --stage-control: #2c2c2e;
   --stage-text: #f5f5f7;
   --stage-secondary: #a1a1a6;
   --stage-tertiary: #6e6e73;
   --stage-line: rgb(255 255 255 / 12%);
   --stage-tint: #2997ff;
-  --stage-tint-hover: #55aaff;
 
   --bg-canvas: var(--stage);
   --bg-content: var(--stage-surface);
   --bg-elevated: var(--stage-raised);
-  --bg-functional: rgb(18 18 18 / 82%);
   --label-primary: var(--stage-text);
   --label-secondary: var(--stage-secondary);
   --separator: var(--stage-line);
   --tint: var(--stage-tint);
-  --tint-hover: var(--stage-tint-hover);
   --border-strong: rgb(255 255 255 / 20%);
   --focus-ring: rgb(41 151 255 / 58%);
   color-scheme: dark;
@@ -60,21 +55,21 @@ body {
   pointer-events: none;
 }
 
-.lighting-mode-switch {
+.segmented-control {
   padding: 0.2rem;
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 999px;
   background: rgb(255 255 255 / 8%);
 }
 
-.lighting-mode-switch button {
+.segmented-control button {
   min-width: 7.25rem;
   min-height: 2.15rem;
   border-radius: 999px;
   color: var(--stage-secondary);
 }
 
-.lighting-mode-switch button.is-active {
+.segmented-control button.is-active {
   background: var(--stage-text);
   box-shadow: none;
   color: #000;
@@ -178,7 +173,7 @@ textarea {
   color: var(--stage-tint);
 }
 
-.sleep-section > button {
+.sleep-section button {
   border-radius: 999px;
 }
 
@@ -254,14 +249,6 @@ textarea {
 }
 
 @media (max-width: 620px) {
-  .lighting-mode-switch {
-    width: min(100%, 24rem);
-  }
-
-  .keyboard-preview {
-    border-radius: 20px;
-  }
-
   .display-panel,
   .device-card,
   .custom-lighting {
@@ -324,7 +311,6 @@ textarea {
   }
 
   .custom-simple-tools {
-    grid-template-columns: minmax(0, 1fr);
     padding: 0.75rem;
   }
 

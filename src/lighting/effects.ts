@@ -5,7 +5,7 @@ import {
   type LightingMode as ProtocolEffectId,
 } from "../protocol/lighting";
 
-export type EffectAnimationId =
+type EffectAnimationId =
   | "off"
   | "steady"
   | "reactive-on"

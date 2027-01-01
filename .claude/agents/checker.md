@@ -15,7 +15,7 @@ Look for, in this order:
 2. security: unchecked files, storage or device reports, raw HTML, a looser Content Security Policy
 3. failures, stale data, and repeated or simultaneous requests: a disconnect halfway, a write outside `runOperation`, success shown too early, timers or listeners left behind
 4. a criterion without a test, or a test that would still pass if the feature were broken
-5. breaches of `CLAUDE.md` and the files in `.claude/rules/` for the changed files, including code left unused
+5. breaches of `CLAUDE.md` and the files in `.claude/rules/` for the changed files, including repeated test setup, overridden styles, and docs or instructions that the change makes wrong
 
 The full checks have already run: do not repeat them. Run a single test, or a throwaway script in a `mktemp -d` directory, only to settle a doubt.
 

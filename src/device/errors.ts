@@ -1,4 +1,4 @@
-export type DeviceError =
+type DeviceError =
   | { kind: "unsupported-browser" }
   | { kind: "no-device-selected" }
   | { kind: "interfaces-missing" }

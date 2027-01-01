@@ -17,6 +17,7 @@ paths:
 ## Bytes
 
 - Do not change a byte, its order, a delay or a handshake read without evidence: a USB capture, a reference implementation or a recorded hardware result. Record it in `docs/protocol-notes.md` or `docs/learnings/`.
+- Read `docs/protocol-notes.md` by section: list the headings with `rg -n "^#"` first. Code quoted from other projects goes in `docs/protocol-source-excerpts.md`.
 - Follow "Handshake rule" and "Timing" in `docs/learnings/hardware-and-transport.md`. An extra read can leave the keyboard dark.
 - Build packets with `commandPacket` and `dataPacket`, and name commands and offsets.
 - Validate values in the builder, so that an invalid packet cannot be built.

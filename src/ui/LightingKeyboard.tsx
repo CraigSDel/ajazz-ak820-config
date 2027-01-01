@@ -1,4 +1,4 @@
-import type { CSSProperties, TargetedKeyboardEvent } from "preact";
+import type { CSSProperties, TargetedKeyboardEvent, TargetedPointerEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { rgbToHex } from "../lighting/color";
 import { type KeyPress, previewLights } from "../lighting/effect-preview";
@@ -8,6 +8,8 @@ import {
   AK820_LED_POSITIONS,
   AK820_LIGHTING_KEYS,
   type ArrowKey,
+  type KeyboardHalf,
+  keyboardHalf,
   type LightingKey,
   neighbouringKeyId,
 } from "../lighting/keyboard-layout";
@@ -38,6 +40,15 @@ const PRESS_LIFETIME_MS = 4000;
 /** Shown instead of motion when the visitor prefers less of it. Breath is lit here. */
 const STILL_FRAME_MS = 1500;
 
+/** The part of the keyboard that fills a narrow screen in the per-key editor. */
+type VisiblePart = "all" | KeyboardHalf;
+/** The full names tell these buttons apart from the Left and Right arrow keys. */
+const VISIBLE_PARTS: readonly { part: VisiblePart; text: string; name: string }[] = [
+  { part: "all", text: "All", name: "All keys" },
+  { part: "left", text: "Left", name: "Left half" },
+  { part: "right", text: "Right", name: "Right half" },
+];
+
 /** Shorter keycap legends for keys whose full name is only for screen readers. */
 const KEYCAP_LEGENDS: Record<string, string> = {
   Left: "←",
@@ -53,6 +64,9 @@ const KEYCAP_LEGENDS: Record<string, string> = {
  * One persistent keyboard canvas. Effects and per-key editing alter the same
  * frame, rows, and key elements instead of swapping separate render trees.
  *
+ * On narrow screens the whole keyboard fits the width, and the per-key editor can
+ * enlarge one half. Wider screens ignore `visiblePart` and hide its buttons.
+ *
  * `useEffectPreview` lights the keys of an effect without re-rendering.
  */
 export function LightingKeyboard(props: LightingKeyboardProps) {
@@ -60,6 +74,7 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
   const config = props.mode === "effect" ? props.config : null;
   const effect = config ? effectForMode(config.mode) : null;
   const [focusedId, setFocusedId] = useState(AK820_LIGHTING_KEYS[0].id);
+  const [visiblePart, setVisiblePart] = useState<VisiblePart>("all");
   const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const pressKey = useEffectPreview(config, buttonRefs.current);
@@ -68,13 +83,32 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     ? `Virtual AK820 Pro lighting preview, ${effect.displayName} effect, ${color}, approximate animation`
     : "Interactive AK820 Pro per-key lighting editor";
 
+  const showPart = (part: VisiblePart) => {
+    setVisiblePart(part);
+    if (part === "all" || keyboardHalf(focusedId) === part) return;
+    // Tab must not move focus to a key outside the visible half.
+    const firstKey = AK820_LIGHTING_KEYS.find((key) => keyboardHalf(key.id) === part);
+    if (firstKey) setFocusedId(firstKey.id);
+  };
+
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, keyId: number) => {
     if (!perKey || !ARROW_KEYS.includes(event.key)) return;
     event.preventDefault();
     const nextId = neighbouringKeyId(keyId, event.key as ArrowKey);
     if (nextId === undefined) return;
     setFocusedId(nextId);
+    if (visiblePart !== "all") setVisiblePart(keyboardHalf(nextId));
     buttonRefs.current.get(nextId)?.focus();
+  };
+
+  const onPointerDown = (event: TargetedPointerEvent<HTMLButtonElement>, keyId: number) => {
+    if (effect?.reactive) pressKey(keyId);
+    if (!perKey || event.buttons !== 1) return;
+    // A touch stays captured by its first key, so the other keys would not see the drag.
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    props.onPaintKey(keyId);
   };
 
   const renderKey = (key: LitKey) => {
@@ -100,7 +134,7 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
         onFocus={() => perKey && setFocusedId(id)}
         onKeyDown={(event) => onKeyDown(event, id)}
         onClick={() => perKey && props.onKey(id)}
-        onPointerDown={() => effect?.reactive && pressKey(id)}
+        onPointerDown={(event) => onPointerDown(event, id)}
         onPointerEnter={(event) => perKey && event.buttons === 1 && props.onPaintKey(id)}
         key={id}
       >
@@ -115,47 +149,66 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     ).map(renderKey);
 
   return (
-    <figure
-      className={classNames("keyboard-preview", perKey && "is-per-key")}
-      aria-label={label}
-      data-keyboard-canvas="ak820"
-    >
-      <div className="keyboard-deck">
-        <div className="keyboard-keys">
-          {AK820_KEY_ROWS.map((row) => (
-            <div className="keyboard-row" key={`keyboard-row-${row[0].label}`}>
-              {row
-                .filter((key) => !key.rail)
-                .map((key) =>
-                  key.id === undefined ? (
-                    <span
-                      className="keyboard-spacer"
-                      style={{ flexGrow: key.width ?? 1 }}
-                      aria-hidden="true"
-                      key={key.label}
-                    />
-                  ) : (
-                    renderKey(key as LitKey)
-                  ),
-                )}
-            </div>
+    <div className={classNames("keyboard-stage", !perKey && "is-effect-preview")}>
+      {perKey && (
+        <fieldset className="segmented-control keyboard-part-switch">
+          <legend className="visually-hidden">Visible part of the keyboard</legend>
+          {VISIBLE_PARTS.map(({ part, text, name }) => (
+            <button
+              type="button"
+              className={classNames(visiblePart === part && "is-active")}
+              aria-label={name}
+              aria-pressed={visiblePart === part}
+              onClick={() => showPart(part)}
+              key={part}
+            >
+              {text}
+            </button>
           ))}
+        </fieldset>
+      )}
+      <figure
+        className={classNames("keyboard-preview", perKey && `is-per-key shows-${visiblePart}`)}
+        aria-label={label}
+        data-keyboard-canvas="ak820"
+      >
+        <div className="keyboard-deck">
+          <div className="keyboard-keys">
+            {AK820_KEY_ROWS.map((row) => (
+              <div className="keyboard-row" key={`keyboard-row-${row[0].label}`}>
+                {row
+                  .filter((key) => !key.rail)
+                  .map((key) =>
+                    key.id === undefined ? (
+                      <span
+                        className="keyboard-spacer"
+                        style={{ flexGrow: key.width ?? 1 }}
+                        aria-hidden="true"
+                        key={key.label}
+                      />
+                    ) : (
+                      renderKey(key as LitKey)
+                    ),
+                  )}
+              </div>
+            ))}
+          </div>
+          <div className="keyboard-side">
+            <span className="keyboard-knob" aria-hidden="true" />
+            {renderRail(true)}
+            <span className="keyboard-status-lights" aria-hidden="true">
+              <i>C</i>
+              <i>W</i>
+            </span>
+            <span className="keyboard-screen" aria-hidden="true">
+              <i>12/9</i>
+              <b>01:38:51</b>
+            </span>
+            {renderRail(false)}
+          </div>
         </div>
-        <div className="keyboard-side">
-          <span className="keyboard-knob" aria-hidden="true" />
-          {renderRail(true)}
-          <span className="keyboard-status-lights" aria-hidden="true">
-            <i>C</i>
-            <i>W</i>
-          </span>
-          <span className="keyboard-screen" aria-hidden="true">
-            <i>12/9</i>
-            <b>01:38:51</b>
-          </span>
-          {renderRail(false)}
-        </div>
-      </div>
-    </figure>
+      </figure>
+    </div>
   );
 }
 

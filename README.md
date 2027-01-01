@@ -59,7 +59,8 @@ service, or AJAZZ desktop driver involved.
 - Upload PNG, JPEG, WebP, animated GIF, and animated WebP images, by choosing or
   dropping files. Images can be previewed before a keyboard is connected, and an
   upload can be cancelled before the keyboard saves it.
-- Upload ordered multi-image sequences.
+- Upload ordered multi-image sequences. Images can be added in several steps, and
+  cleared to start again.
 - Configure preset RGB effects, colour, brightness, speed, rainbow mode, and
   direction.
 - Preview lighting effects on an approximate keyboard layout.
@@ -223,6 +224,7 @@ Further documentation:
 - [Protocol notes](docs/protocol-notes.md)
 - [Physical hardware test plan](docs/manual-test.md)
 - [Reverse-engineering notes and lessons](docs/learnings/README.md)
+- [Code quality plan, partly implemented](docs/code-quality-plan.md)
 
 ## Contributing
 
@@ -233,8 +235,9 @@ Before submitting code, run:
 scripts/check.sh
 ```
 
-It runs the tests with coverage, the linter, a format check, and the production
-build. Full logs are in `.run/checks/`.
+It runs the tests with coverage, the linter, a format check, the production
+build, and a search for unused exports and CSS custom properties. Full logs are
+in `.run/checks/`.
 
 Coverage includes all application TypeScript and TSX except test setup and the
 browser entry point. CI enforces minimum coverage of **70% statements**, **60%

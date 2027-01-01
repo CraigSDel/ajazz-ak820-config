@@ -28,7 +28,7 @@ Write it to `.run/feature/plan.md`, in at most 80 lines. State each fact once.
 - **Goal**, and what is out of scope
 - **Criteria:** `AC-1` and so on, each with one result that a test can observe. Include failures and the exact text of new messages.
 - **Design:** the approach in a few sentences. Say whether the bytes sent to the keyboard change, and which entries of the golden fixture.
-- **Changes:** each file to add, change or delete in building order, with `file:line` to start from and the existing code or test to follow. The developer works from this list without searching again.
+- **Changes:** each file to add, change or delete in building order, including docs that become wrong and code that becomes unused, with `file:line` to start from and the existing code or test to follow. The developer works from this list without searching again.
 - **On the keyboard:** the steps of `docs/manual-test.md` that a person must do, or "none"
 - **Assumptions**
 

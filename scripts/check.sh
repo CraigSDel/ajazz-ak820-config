@@ -28,6 +28,8 @@ npm run format:check >"$LOGS/format.log" 2>&1 &
 format=$!
 npm run build >"$LOGS/build.log" 2>&1 &
 build=$!
+node scripts/find-leftovers.mjs >"$LOGS/leftovers.log" 2>&1 &
+leftovers=$!
 
 failed=0
 
@@ -47,6 +49,7 @@ report tests "$tests"
 report lint "$lint"
 report format "$format"
 report build "$build"
+report leftovers "$leftovers"
 
 if ! git diff --quiet HEAD -- "$GOLDEN"; then
   echo "NOTE $GOLDEN changed: the app now sends different bytes to the keyboard."

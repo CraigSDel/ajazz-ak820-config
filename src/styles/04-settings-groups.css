@@ -59,14 +59,17 @@ label {
 }
 
 .custom-simple-tools {
-  grid-template-columns: minmax(220px, 1fr) minmax(120px, 0.55fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 880px) {
   .display-panel {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+/* The tools have the full page width here, but not beside the keyboard. */
+@media (min-width: 681px) and (max-width: 1024px) {
   .custom-simple-tools {
     grid-template-columns: minmax(180px, 1fr) minmax(110px, 0.6fr) auto;
   }
@@ -74,10 +77,6 @@ label {
 
 @media (max-width: 680px) {
   .effect-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .custom-simple-tools {
     grid-template-columns: minmax(0, 1fr);
   }
 

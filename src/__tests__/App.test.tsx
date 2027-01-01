@@ -22,12 +22,18 @@ describe("App browser support", () => {
   test("lets people look around in a browser without WebHID", () => {
     const view = render(<App />);
 
-    expect(view.getByRole("complementary", { name: "Browser support" }).textContent).toMatch(
-      /Chrome or Edge on a computer/,
-    );
     expect(view.getByRole("heading", { name: "Lighting" })).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "Display: TFT image upload" }));
     expect(view.getByRole("heading", { name: "Display image" })).toBeTruthy();
+  });
+
+  test("says up front that the keyboard cannot be changed without WebHID", () => {
+    const view = render(<App />);
+    const notice = view.getByRole("complementary", { name: "Browser support" });
+
+    expect(notice.textContent).toMatch(/cannot change your keyboard in this browser/);
+    expect(notice.textContent).toMatch(/needs WebHID.*Chrome or Edge on a computer/);
+    expect(notice.querySelector("details")).toBeNull();
   });
 
   test("explains why connecting fails in a browser without WebHID", async () => {

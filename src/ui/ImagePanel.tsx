@@ -12,6 +12,7 @@ const MIN_PREVIEW_FRAME_MS = 20;
 
 export function ImagePanel() {
   const { connected, activeOperation, runOperation } = useDeviceSession();
+  const [selectedFiles, setSelectedFiles] = useState<readonly File[]>([]);
   const [prepared, setPrepared] = useState<PreparedImages | null>(null);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
@@ -24,7 +25,10 @@ export function ImagePanel() {
   const inputDisabled = activeOperation !== null || processing;
 
   useEffect(() => {
-    if (!prepared) return;
+    if (!prepared) {
+      clearPreview(canvasRef.current);
+      return;
+    }
     let frameIndex = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const showNext = () => {
@@ -41,22 +45,29 @@ export function ImagePanel() {
     };
   }, [prepared]);
 
-  const onFiles = async (selectedFiles: readonly File[]) => {
+  const addFiles = async (newFiles: readonly File[]) => {
     setStatus(null);
-    setProgress(0);
-    setPrepared(null);
     setProcessing(true);
     try {
-      const images = await prepareImages(selectedFiles);
+      // Prepared as a whole, because the limits and frame timing cover the whole selection.
+      const files = [...selectedFiles, ...newFiles];
+      const images = await prepareImages(files);
+      setSelectedFiles(files);
       setPrepared(images);
       setStatus(
-        `${plural(selectedFiles.length, "image")} ready (${plural(images.frames.length, "frame")}).`,
+        `${plural(files.length, "image")} ready (${plural(images.frames.length, "frame")}).`,
       );
     } catch (error) {
       setStatus(errorMessage(error, "Failed to process file"));
     } finally {
       setProcessing(false);
     }
+  };
+
+  const clearImages = () => {
+    setSelectedFiles([]);
+    setPrepared(null);
+    setStatus(null);
   };
 
   const onUpload = async () => {
@@ -99,13 +110,14 @@ export function ImagePanel() {
       if (!response.ok) throw new Error(`Could not load ${preset.name}.`);
       const blob = await response.blob();
       const file = new File([blob], preset.fileName, { type: blob.type });
-      await onFiles([file]);
+      await addFiles([file]);
     } catch (error) {
       setStatus(errorMessage(error, "Failed to load preset image"));
       setProcessing(false);
     }
   };
 
+  const chooseLabel = prepared ? "Add images" : "Choose images";
   const timingNote = prepared && describeTiming(prepared);
 
   return (
@@ -131,7 +143,7 @@ export function ImagePanel() {
           setDragging(false);
           if (inputDisabled) return;
           const dropped = Array.from(event.dataTransfer?.files ?? []);
-          if (dropped.length > 0) void onFiles(dropped);
+          if (dropped.length > 0) void addFiles(dropped);
         }}
       >
         <div className="display-device-preview">
@@ -147,7 +159,7 @@ export function ImagePanel() {
       <div className="display-controls">
         <label className={classNames("file-control", inputDisabled && "is-disabled")}>
           <span>
-            <strong>{processing ? "Preparing images…" : "Choose images"}</strong>
+            <strong>{processing ? "Preparing images…" : chooseLabel}</strong>
             <small>PNG, JPEG, WebP or GIF</small>
           </span>
           <input
@@ -160,7 +172,7 @@ export function ImagePanel() {
               const chosen = Array.from(event.currentTarget.files ?? []);
               // Reset so choosing the same file again still fires onChange.
               event.currentTarget.value = "";
-              if (chosen.length > 0) void onFiles(chosen);
+              if (chosen.length > 0) void addFiles(chosen);
             }}
           />
         </label>
@@ -195,6 +207,16 @@ export function ImagePanel() {
             </ol>
           </details>
         )}
+        {prepared && (
+          <button
+            type="button"
+            className="secondary-action"
+            disabled={inputDisabled}
+            onClick={clearImages}
+          >
+            Clear images
+          </button>
+        )}
         {timingNote && (
           <p className="display-format-note" role="note">
             {timingNote}
@@ -223,8 +245,8 @@ export function ImagePanel() {
           <p className="display-format-note">Connect your keyboard on the Device tab to send.</p>
         )}
         <p className="display-format-note">
-          Multiple images play in order. Still images show for 0.5 seconds each; up to{" "}
-          {MAX_TFT_FRAMES} frames.
+          Images play in the order you add them. When there are several, still images show for 0.5
+          seconds each; up to {MAX_TFT_FRAMES} frames.
         </p>
         {uploading && (
           <div className="progress-status">
@@ -258,6 +280,10 @@ function describeTiming({ extendedFrames, shortenedFrames }: PreparedImages): st
     );
   }
   return notes.length > 0 ? notes.join(" ") : null;
+}
+
+function clearPreview(canvas: HTMLCanvasElement | null) {
+  canvas?.getContext("2d")?.clearRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
 function drawPreview(canvas: HTMLCanvasElement | null, rgb565: Uint8Array) {

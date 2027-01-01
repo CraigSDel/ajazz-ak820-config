@@ -11,25 +11,25 @@ Last reviewed: 2026-12-31.
 The configurator is a task-focused hardware utility. A user must be able to
 connect a keyboard, inspect a spatial keyboard preview, change one setting, and
 understand whether it was sent successfully. The interface should reflow at
-320 CSS pixels without page-level horizontal scrolling. The keyboard itself is
-the one justified two-dimensional region: at narrow widths it keeps legible keys
-and scrolls inside its own labelled container instead of shrinking into an
-unusable thumbnail.
+320 CSS pixels without page-level horizontal scrolling. The keyboard is
+shown whole at narrow widths, as an overview. Per-key editing can enlarge one
+half of it, so that keys are large enough to tap without sideways scrolling.
 
 ### Evidence ledger
 
 | Source | Observation | Decision in this project |
 | --- | --- | --- |
-| [WCAG 2.2: Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Content should remain usable at 320 CSS pixels; intrinsically two-dimensional interfaces may scroll within their own region. | Reflow every panel and isolate horizontal scrolling to the spatial keyboard canvas. |
-| [WCAG 2.2: Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Pointer targets should be at least 24 by 24 CSS pixels or have sufficient separation. | Mobile navigation and colour swatches exceed that minimum; the keyboard canvas preserves usable key geometry rather than scaling indefinitely. |
+| [WCAG 2.2: Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Content should remain usable at 320 CSS pixels; intrinsically two-dimensional interfaces may scroll within their own region. | Reflow every panel and scale the keyboard to fit, with no horizontal scrolling. |
+| [WCAG 2.2: Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Pointer targets should be at least 24 by 24 CSS pixels or have sufficient separation. | Mobile navigation and colour swatches exceed that minimum; the per-key editor enlarges half the keyboard so that its keys exceed it too. |
 | [MDN: CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries) | Components can respond to available container width instead of assuming a particular device. | Prefer intrinsic grids and content-pressure breakpoints. Container queries remain a future cleanup opportunity because the current stylesheet has route-level layout rules. |
 | [Keebs For All: VIA setup](https://keebsforall.com/blog/via-firmware-setup-beginner-guide/), [Akko: VIA guide](https://akkogear.eu/blogs/news/how-to-use-via-beginners-guide) | Keyboard picture on top, controls below, lighting in its own section. | Keep the keyboard as the anchor and Lighting separate. |
 | [Android canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) | A supporting pane sits beside the content when wide and below it when narrow. | Keep preview and inspector side by side on desktop, stacked below. |
 | [NN/g: sticky headers](https://www.nngroup.com/articles/sticky-headers/) | Keep sticky headers as small as readable text and tap targets allow. | One header bar and no large page title. |
 | [NN/g: content-to-chrome ratio](https://www.nngroup.com/articles/content-chrome-ratio/) | Hiding navigation on large screens gains little. | Tabs stay visible at every width. |
+| [Baymard: mobile image gestures](https://baymard.com/blog/mobile-image-gestures), [SeatMap.pro: seating charts](https://seatmap.pro/blog/top-5-mistakes-in-mobile-app-design-in-seating-charts/) | People try both pinch and tap to zoom; visible zoom buttons help because it is easy to overshoot. | Buttons enlarge fixed halves of the keyboard. Dragging stays free for painting, and browser pinch zoom still works. |
 | [ak820pro-modder protocol notes](https://github.com/wsclx/ak820pro-modder/blob/main/docs/PROTOCOL.md) | A firmware-1.07 investigation reports an official-driver output-report protocol with `SET_LED_EFFECT` `0x23` and `SET_CUSTOM_LED_DATA` `0x24`. | Track this as a second protocol family. Do not replace the feature-report path already verified on this project's target until the alternate path passes the hardware gate below. |
 
-The layout sources (VIA, Android, NN/g) were read as search summaries, not
+The layout sources (VIA, Android, NN/g, Baymard, SeatMap.pro) were read as search summaries, not
 checked by hands-on use.
 
 ## Responsive contract
@@ -37,12 +37,12 @@ checked by hands-on use.
 - At 320 CSS pixels, ordinary content reflows without page-level horizontal
   scrolling or clipping.
 - The brand, tabs and connection text share one sticky header. Below 621 CSS
-  pixels the tabs form its second row, in equal columns with icons, text labels,
-  and at least 44 CSS pixels of height.
+  pixels the tabs move to a bar at the bottom of the screen, in equal columns
+  with icons, text labels, and at least 44 CSS pixels of height.
 - Apply buttons and their results stick to the bottom of the screen while their
-  controls are in view. Neither they nor the header may cover a focused control.
-- The keyboard preview keeps a 38rem internal canvas on narrow screens. Its own
-  horizontal scrollbar and nearby instruction communicate that it can be panned.
+  controls are in view, except in browsers that cannot connect. Neither they nor the header may cover a focused control.
+- The keyboard preview always fits its container. Below 621 CSS pixels the
+  per-key editor has buttons that show all of it, or enlarge one half.
 - At 621–1024 CSS pixels, workspaces are single-column and controls retain their
   full labels.
 - Above 1024 CSS pixels, the lighting preview and inspector share a row, and
