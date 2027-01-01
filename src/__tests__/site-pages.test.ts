@@ -33,3 +33,11 @@ test("the about page can be read without JavaScript", () => {
   expect(page.querySelector("script")).toBeNull();
   expect(page.querySelector("h1")?.textContent).toMatch(/AJAZZ AK820 Pro/);
 });
+
+test("the about page names experimental key remapping, and that macros cannot be recorded", () => {
+  const text = parsePage("about/index.html").body.textContent?.replace(/\s+/g, " ");
+
+  expect(text).toMatch(/experimental key remapping/i);
+  expect(text).toContain("cannot record macros");
+  expect(text).not.toContain("cannot remap keys");
+});

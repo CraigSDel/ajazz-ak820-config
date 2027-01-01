@@ -1,12 +1,14 @@
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import type { ComponentChildren } from "preact";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { sendKeyLayer } from "../../operations";
 import { DeviceSessionProvider, useDeviceSession } from "../DeviceSession";
 import { MockDeviceController } from "../mock-controller";
+import type { DeviceTransport } from "../types";
 
 afterEach(cleanup);
 
-function SessionProbe({ firstWork }: { firstWork: () => Promise<void> }) {
+function SessionProbe({ firstWork }: { firstWork: (transport: DeviceTransport) => Promise<void> }) {
   const { activeOperation, connected, runOperation } = useDeviceSession();
   const startFirst = () =>
     runOperation("lighting", firstWork).catch((error: Error) => {
@@ -76,6 +78,29 @@ describe("DeviceSessionProvider", () => {
     expect(view.getByText("lighting")).toBeTruthy();
     await controller.disconnect();
     await waitFor(() => expect(view.getByText("idle")).toBeTruthy());
+  });
+
+  test("sends nothing more of a key layer after a disconnect and a quick reconnect", async () => {
+    vi.useFakeTimers();
+    const work = (transport: DeviceTransport) => sendKeyLayer(transport, "base", {});
+    const { controller, view } = await renderConnected(<SessionProbe firstWork={work} />);
+    const send = controller.sendFeatureReport.bind(controller);
+    controller.sendFeatureReport = async (packet) => {
+      await send(packet);
+      if (controller.sent.length !== 6) return;
+      await controller.disconnect();
+      await controller.connect();
+    };
+
+    fireEvent.click(view.getByRole("button", { name: "first" }));
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(document.body.dataset.firstError).toBe("Keyboard was disconnected.");
+    expect(controller.sent).toHaveLength(6);
+    delete document.body.dataset.firstError;
+    vi.useRealTimers();
   });
 
   test("does not publish operation success after a physical disconnect", async () => {

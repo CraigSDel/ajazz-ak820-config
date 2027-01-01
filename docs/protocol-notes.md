@@ -2,8 +2,9 @@
 
 These are the concrete byte-level layouts and transport details for the AJAZZ
 AK820 Pro keyboard's vendor HID protocol (time sync + 128×128 RGB565 TFT
-image/GIF upload), extracted from three reference implementations and
-supplementary metadata from an AJAZZ web bundle.
+image/GIF upload, lighting and key remapping), extracted from reference
+implementations, decompilations of the vendor driver and supplementary metadata
+from an AJAZZ web bundle.
 
 Repository-derived values below are verified against a specific file and line.
 Online-driver findings identify the dated, content-hashed bundle inspected.
@@ -35,6 +36,13 @@ against real hardware.
   support and is not primary hardware evidence. Because the deployed asset is
   minified and may be replaced, retain the bundle hash and inspection date when
   comparing future behavior.
+- **TheJenos protocol gist** —
+  <https://gist.github.com/TheJenos/9d5116a1dd6896388b4fb6f5fbf66ce7>,
+  sections 6, 7.2, 7.4 and 8.5 — a decompilation of the vendor's Windows driver,
+  used for key remapping.
+- **Twyx22/ak820-center** —
+  <https://github.com/Twyx22/ak820-center/blob/HEAD/PROTOCOL.md> — a second
+  decompilation of that driver, used for key remapping.
 
 ## Device identification
 
@@ -599,6 +607,71 @@ are key-reactive. Modes 6 and 8 have firmware-selected colors. Modes 10, 11,
 12, 16, and 18 expose direction, with mode 10 vertical and the others
 horizontal.
 
+## Key remapping
+
+**Evidence level:** experimental. Both sources (TheJenos gist and ak820-center,
+under [Sources](#sources)) decompiled the vendor's Windows driver. Neither is a
+USB capture, and neither shows a hardware result for remapping. This app has no
+hardware result either: see
+[section 10 of the manual test](manual-test.md#10-experimental-key-remapping).
+
+### Sequence
+
+64-byte feature reports with report ID 0 on the control interface (usage page
+`0xFF13`), in this order:
+
+| Step | Packet | Offset 8 | Reply |
+|---|---|---|---|
+| START | `04 18` | 0 | read |
+| Layer | `04 11` (base) or `04 27` (Fn) | 9, the packet count | read |
+| Table | 9 packets, 576 bytes | | not read |
+| SAVE | `04 02` | 0 | read |
+| FINISH | `04 F0` | 0 | read |
+
+An accepted command replies `04 <command> xx 01`. The app treats any other
+status in such a reply as a refusal, and tolerates a missing, short or unrelated
+reply. After a refusal or a failed send it does not send `04 02`, sends `04 F0`
+once, and reports the first error. ak820-center says that `04 F0` without
+`04 02` may leave the keyboard mute for about 2 seconds, though its own code
+does the same.
+
+### Table
+
+Each write replaces a whole layer, and the layer cannot be read back. A key's
+four bytes are at its ID × 4, with the IDs of `src/lighting/keyboard-layout.ts`
+(Esc 1, Caps 55, A 56, Space 94, Home 117). Unused bytes are zero, and bytes
+574–575 are `AA 55`. An all-zero table with that ending should restore the
+layer's factory defaults.
+
+| Action | Bytes |
+|---|---|
+| Default | `00 00 00 00` |
+| Disabled | `05 03 00 00` |
+| Key with modifiers | `02 <modifier mask> <HID usage> 00` |
+| Modifier alone | `02 <modifier bit> 00 00` |
+| Media | `03 <usage> 00 00` |
+| Mouse button | `01 01 <button> 00` |
+| Mouse wheel | `01 03 01 00` up, `01 03 FF 00` down |
+
+- Modifier bits: `01` LCtrl, `02` LShift, `04` LAlt, `08` LWin, `10` RCtrl,
+  `20` RShift, `40` RAlt, `80` RWin.
+- Media usages: `CD` play/pause, `B7` stop, `B6` previous, `B5` next, `E9`
+  volume up, `EA` volume down, `E2` mute.
+- Mouse buttons: `01` left, `02` right, `04` middle, `08` back, `10` forward.
+
+### Locked keys
+
+The app never remaps Fn. As the vendor software does, it also leaves Esc,
+Backspace, Home, `\` and Win alone on the Fn layer.
+
+### Disagreements
+
+ak820-center differs from the sequence above in two ways. Its
+`app/src/device.cpp` calls `startSession(1)` and `finishSession(1)`, so it uses
+1 at offset 8 of `04 18` and `04 F0`, and it reads a reply after every table
+packet. The app uses 0 and reads after commands only. Its `PROTOCOL.md` also
+retries START on an empty or `FF` reply, which the app does not.
+
 ## Known unknowns (verify against real hardware before shipping)
 
 Each item lists what was searched and why it couldn't be resolved from source
@@ -657,4 +730,6 @@ alone.
    actually responds with meaningful data, or just clears the EP0 STALL, is
    unknown from source. WebHID's `receiveFeatureReport` will resolve the
    promise once the read completes; we can log the bytes for diagnostic
-   value, but we should not depend on the response payload.
+   value, but we should not depend on the response payload. Only
+   [key remapping](#key-remapping) uses it, to detect a refusal from the
+   reply's status.

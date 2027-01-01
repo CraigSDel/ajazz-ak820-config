@@ -129,6 +129,11 @@ With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
    connect the keyboard and unplug it while the transfer runs, or use a browser
    stub; skip this step if you cannot.
 
+7. At 320 px, open Keys. On both the Base and Fn layers, select a key, choose
+   Keyboard key so that the modifier grid is open, and confirm nothing scrolls
+   sideways. Do this again with the Testing tab shown, which makes five tabs
+   (`VITE_SHOW_HARDWARE_TESTING=true`).
+
 Pass: the page never scrolls sideways, nothing sticky covers a focused control,
 and the effect list appears above the Apply bar.
 
@@ -137,9 +142,32 @@ layout (then Stop), one image and a clock sync.
 
 Pass: each result appears next to its button.
 
+## 10. Experimental key remapping
+
+This is the release gate: key remapping must not reach `main` until it passes. A
+person does it, never an agent. Keep a mouse and a second keyboard ready. Each
+Apply or Reset replaces a whole layer, and remaps made in other software are
+lost. Note the status of any refusal the app reports. If a reset fails, try
+holding Fn+Space for 3–5 seconds (the factory reset in the manual; its effect on
+remaps is unknown).
+
+1. Base layer: remap Caps Lock to Left Ctrl, apply, and check that neighbouring
+   keys are unchanged.
+2. Replug the keyboard and record whether the remap persists.
+3. Reset the layer and check that Caps Lock works normally. Stop here if it does
+   not.
+4. Try one disabled key, key with modifier, media key, mouse button and wheel
+   action.
+5. Try Esc, Del, Home, PgDn, Right Ctrl and the arrows.
+6. Remap and reset one Fn-layer key, and check that the factory Fn shortcuts
+   still work.
+7. Check that lighting, clock and screen still work.
+
 ## Known boundary
 
 Preset lighting uses the AK820 Pro feature-report transaction. Per-key RGB is a
 separate experimental protocol. TFT framing still combines AK820 Pro-specific
 and closely related AKS075 evidence; alternatives are preserved in
 [`protocol-notes.md`](protocol-notes.md) if physical display tests fail.
+Key remapping rests on decompilations of the vendor driver, not on a capture or
+a hardware result, until section 10 passes.

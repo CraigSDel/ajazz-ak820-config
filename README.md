@@ -44,6 +44,8 @@ V2, and Sonix-based models—are not supported.
 
    - **Lighting** changes effects, colour, brightness, speed, direction, and the
      lighting sleep timer.
+   - **Keys** remaps the base and Fn layers (experimental). Each send replaces a
+     whole layer.
    - **Display** uploads a static image, animated image, or ordered image
      sequence to the TFT screen.
    - **Device** manages the USB connection and synchronises the TFT clock. By
@@ -69,9 +71,13 @@ service, or AJAZZ desktop driver involved.
   keyboard cannot report its current settings, so the app labels them
   **Last sent** rather than claiming they are what the keyboard is using.
 - Paint live per-key RGB colours with fill and clear tools (experimental).
+- Remap keys on the base and Fn layers to another key, a media or mouse action,
+  or nothing, and reset a layer to factory defaults (experimental, ANSI layout).
+  It has not been confirmed on a keyboard. Sending replaces the whole layer, and
+  remaps made in other software cannot be read back or recovered.
 
-Key remapping and macro recording are not implemented because their device
-protocols and safe restoration paths have not yet been confirmed.
+Macro recording is not implemented because its device protocol and a safe
+restoration path have not yet been confirmed.
 
 ### Image limits
 
@@ -212,6 +218,7 @@ public/          Files served unchanged: icon, robots.txt and sitemap.xml
 src/
 ├── device/      WebHID and mock device controllers
 ├── image/       Image decoding, resizing, and RGB565 conversion
+├── keymap/      Last-sent storage for key layers
 ├── lighting/    Lighting effects, colours, keyboard layout, last-sent storage
 ├── protocol/    Pure byte-level command builders
 ├── styles/      Ordered stylesheet layers imported by index.css
@@ -251,9 +258,9 @@ paths.
 
 Protocol changes should include byte-level fixtures or tests and, when possible,
 the corresponding non-destructive check from the
-[hardware test plan](docs/manual-test.md). Do not expose key remapping or macro
-features until their packet formats and safe restoration paths are verified on
-physical hardware.
+[hardware test plan](docs/manual-test.md). Do not release key remapping until it
+passes section 10 of that plan, and do not expose macros until their packet
+formats and safe restoration paths are verified on physical hardware.
 
 ## Security and privacy
 

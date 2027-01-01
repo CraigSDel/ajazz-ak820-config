@@ -304,6 +304,28 @@ html:has(.lighting-apply-bar, .custom-apply-actions) {
   gap: 1rem;
 }
 
+.key-action-editor {
+  gap: 0.75rem;
+}
+
+.modifier-grid {
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.4rem 0.75rem;
+}
+
+.key-action-summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remapped-keys {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 /* Above the controls, below the open effect list. */
 .lighting-apply-bar,
 .custom-apply-actions {

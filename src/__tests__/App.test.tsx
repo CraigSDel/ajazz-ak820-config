@@ -104,7 +104,7 @@ describe("Configurator workspace", () => {
   test("names each workspace for screen readers without a visible title", () => {
     const view = renderConfigurator();
 
-    for (const label of ["Lighting", "Display", "Testing", "Device"]) {
+    for (const label of ["Lighting", "Keys", "Display", "Testing", "Device"]) {
       fireEvent.click(view.getByRole("button", { name: new RegExp(`^${label}:`) }));
       const heading = view.getByRole("heading", { level: 2, name: label });
       expect(heading.classList.contains("visually-hidden")).toBe(true);
@@ -121,7 +121,7 @@ describe("Configurator workspace", () => {
       </DeviceSessionProvider>,
     );
 
-    for (const label of ["Display", "Testing", "Device", "Lighting"]) {
+    for (const label of ["Keys", "Display", "Testing", "Device", "Lighting"]) {
       fireEvent.click(view.getByRole("button", { name: new RegExp(`^${label}:`) }));
     }
     expect(controller.sent).toHaveLength(0);

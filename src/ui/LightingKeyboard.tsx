@@ -28,7 +28,16 @@ type PerKeyKeyboardProps = {
   onPaintKey: (keyId: number) => void;
 };
 
-export type LightingKeyboardProps = EffectKeyboardProps | PerKeyKeyboardProps;
+type RemapKeyboardProps = {
+  mode: "remap";
+  /** What each remapped key does, by key ID. */
+  remapLabels: ReadonlyMap<number, string>;
+  lockedKeyIds: ReadonlySet<number>;
+  selectedKeyId: number | null;
+  onKey: (keyId: number) => void;
+};
+
+export type LightingKeyboardProps = EffectKeyboardProps | PerKeyKeyboardProps | RemapKeyboardProps;
 
 type LitKey = LightingKey & { id: number };
 
@@ -40,7 +49,7 @@ const PRESS_LIFETIME_MS = 4000;
 /** Shown instead of motion when the visitor prefers less of it. Breath is lit here. */
 const STILL_FRAME_MS = 1500;
 
-/** The part of the keyboard that fills a narrow screen in the per-key editor. */
+/** The part of the keyboard that fills a narrow screen in an editor. */
 type VisiblePart = "all" | KeyboardHalf;
 /** The full names tell these buttons apart from the Left and Right arrow keys. */
 const VISIBLE_PARTS: readonly { part: VisiblePart; text: string; name: string }[] = [
@@ -61,27 +70,34 @@ const KEYCAP_LEGENDS: Record<string, string> = {
 };
 
 /**
- * One persistent keyboard canvas. Effects and per-key editing alter the same
- * frame, rows, and key elements instead of swapping separate render trees.
+ * One persistent keyboard canvas. Effects, per-key editing and remapping alter
+ * the same frame, rows, and key elements instead of swapping separate render
+ * trees.
  *
- * On narrow screens the whole keyboard fits the width, and the per-key editor can
+ * On narrow screens the whole keyboard fits the width, and the editors can
  * enlarge one half. Wider screens ignore `visiblePart` and hide its buttons.
  *
  * `useEffectPreview` lights the keys of an effect without re-rendering.
  */
 export function LightingKeyboard(props: LightingKeyboardProps) {
   const perKey = props.mode === "per-key";
+  // The per-key and remapping editors have keys that can be used; effects are a picture.
+  const interactive = props.mode !== "effect";
   const config = props.mode === "effect" ? props.config : null;
   const effect = config ? effectForMode(config.mode) : null;
-  const [focusedId, setFocusedId] = useState(AK820_LIGHTING_KEYS[0].id);
+  const [focusedId, setFocusedId] = useState(
+    (props.mode === "remap" && props.selectedKeyId) || AK820_LIGHTING_KEYS[0].id,
+  );
   const [visiblePart, setVisiblePart] = useState<VisiblePart>("all");
   const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const pressKey = useEffectPreview(config, buttonRefs.current);
   const color = config && rgbToHex(config.color);
-  const label = effect
-    ? `Virtual AK820 Pro lighting preview, ${effect.displayName} effect, ${color}, approximate animation`
-    : "Interactive AK820 Pro per-key lighting editor";
+  let label = "Interactive AK820 Pro per-key lighting editor";
+  if (props.mode === "remap") label = "Interactive AK820 Pro key remapping editor";
+  if (effect) {
+    label = `Virtual AK820 Pro lighting preview, ${effect.displayName} effect, ${color}, approximate animation`;
+  }
 
   const showPart = (part: VisiblePart) => {
     setVisiblePart(part);
@@ -92,7 +108,7 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
   };
 
   const onKeyDown = (event: TargetedKeyboardEvent<HTMLButtonElement>, keyId: number) => {
-    if (!perKey || !ARROW_KEYS.includes(event.key)) return;
+    if (!interactive || !ARROW_KEYS.includes(event.key)) return;
     event.preventDefault();
     const nextId = neighbouringKeyId(keyId, event.key as ArrowKey);
     if (nextId === undefined) return;
@@ -113,6 +129,12 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
 
   const renderKey = (key: LitKey) => {
     const { id } = key;
+    const remapping = props.mode === "remap" ? props : null;
+    const remapLabel = remapping?.remapLabels.get(id);
+    const locked = remapping?.lockedKeyIds.has(id);
+    let name = key.label;
+    if (remapLabel) name = `${key.label}, remapped to ${remapLabel}`;
+    if (locked) name = `${key.label}, locked`;
     const style = {
       ...(!key.rail && { flexGrow: key.width ?? 1 }),
       ...(perKey && { "--custom-key-color": rgbToHex(props.colors[id]) }),
@@ -121,19 +143,25 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     return (
       <button
         type="button"
-        className={classNames("keyboard-key", `is-${key.group}`, key.accent && "is-accent-key")}
+        className={classNames(
+          "keyboard-key",
+          `is-${key.group}`,
+          key.accent && "is-accent-key",
+          remapLabel && "is-remapped",
+          locked && "is-locked",
+        )}
         style={style}
-        // In effect mode the keyboard is a picture; only the per-key editor is interactive.
-        aria-hidden={perKey ? undefined : true}
-        aria-label={perKey ? key.label : undefined}
-        tabIndex={perKey && focusedId === id ? 0 : -1}
+        aria-hidden={interactive ? undefined : true}
+        aria-label={interactive ? name : undefined}
+        aria-pressed={remapping ? remapping.selectedKeyId === id : undefined}
+        tabIndex={interactive && focusedId === id ? 0 : -1}
         ref={(element) => {
           if (element) buttonRefs.current.set(id, element);
           else buttonRefs.current.delete(id);
         }}
-        onFocus={() => perKey && setFocusedId(id)}
+        onFocus={() => interactive && setFocusedId(id)}
         onKeyDown={(event) => onKeyDown(event, id)}
-        onClick={() => perKey && props.onKey(id)}
+        onClick={() => props.mode !== "effect" && props.onKey(id)}
         onPointerDown={(event) => onPointerDown(event, id)}
         onPointerEnter={(event) => perKey && event.buttons === 1 && props.onPaintKey(id)}
         key={id}
@@ -149,8 +177,8 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
     ).map(renderKey);
 
   return (
-    <div className={classNames("keyboard-stage", !perKey && "is-effect-preview")}>
-      {perKey && (
+    <div className={classNames("keyboard-stage", !interactive && "is-effect-preview")}>
+      {interactive && (
         <fieldset className="segmented-control keyboard-part-switch">
           <legend className="visually-hidden">Visible part of the keyboard</legend>
           {VISIBLE_PARTS.map(({ part, text, name }) => (
@@ -168,7 +196,12 @@ export function LightingKeyboard(props: LightingKeyboardProps) {
         </fieldset>
       )}
       <figure
-        className={classNames("keyboard-preview", perKey && `is-per-key shows-${visiblePart}`)}
+        className={classNames(
+          "keyboard-preview",
+          perKey && "is-per-key",
+          props.mode === "remap" && "is-remapping",
+          interactive && `shows-${visiblePart}`,
+        )}
         aria-label={label}
         data-keyboard-canvas="ak820"
       >

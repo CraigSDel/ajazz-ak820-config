@@ -7,9 +7,10 @@ import {
   buildImageSavePacket,
   buildImageStartPacket,
 } from "./protocol/image";
+import { buildKeyLayerPackets, type KeyLayer, type KeyRemaps } from "./protocol/keymap";
 import { buildLightingPackets, type LightingConfig } from "./protocol/lighting";
 import { buildLightingSleepPackets, type LightingSleepTime } from "./protocol/lighting-sleep";
-import { isCommandPacket } from "./protocol/packet";
+import { isCommandPacket, type Packet, refusalStatus } from "./protocol/packet";
 import { buildTimeSyncPackets } from "./protocol/time";
 
 type ProgressCallback = (fraction: number) => void;
@@ -55,6 +56,18 @@ async function sendImageChunks(
   }
 }
 
+/** Send a command and read its reply, waiting before and after the read as the vendor driver does. */
+async function exchangeCommand(
+  controller: DeviceTransport,
+  packet: Packet,
+): Promise<DataView | null> {
+  await controller.sendFeatureReport(packet);
+  await sleep(INTER_PACKET_DELAY_MS);
+  const reply = await controller.receiveFeatureReport();
+  await sleep(INTER_PACKET_DELAY_MS);
+  return reply;
+}
+
 export async function syncTime(controller: DeviceTransport, date: Date): Promise<void> {
   // buildTimeSyncPackets throws on an invalid date.
   const [start, time, data, save] = buildTimeSyncPackets(date);
@@ -94,15 +107,12 @@ export async function setLighting(
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0) await sleep(LIGHTING_RETRY_DELAY_MS);
     for (const packet of packets) {
-      await controller.sendFeatureReport(packet);
       if (packet === modeData) {
+        await controller.sendFeatureReport(packet);
         await sleep(LIGHTING_COMMIT_DELAY_MS);
         continue;
       }
-      // The vendor driver waits before reading the reply, not only after it.
-      await sleep(INTER_PACKET_DELAY_MS);
-      await controller.receiveFeatureReport();
-      await sleep(INTER_PACKET_DELAY_MS);
+      await exchangeCommand(controller, packet);
     }
     await sleep(POST_SAVE_DELAY_MS);
   }
@@ -119,6 +129,45 @@ export async function setLightingSleepTime(
     await sleep(INTER_PACKET_DELAY_MS);
   }
   await sleep(POST_SAVE_DELAY_MS);
+}
+
+/** Send a command, or a table packet, which has no reply to read. */
+async function sendKeyPacket(controller: DeviceTransport, packet: Packet): Promise<void> {
+  // No key action starts with 0x04, so a table packet never looks like a command.
+  if (!isCommandPacket(packet)) {
+    await controller.sendFeatureReport(packet);
+    await sleep(INTER_PACKET_DELAY_MS);
+    return;
+  }
+  const status = refusalStatus(packet[1], await exchangeCommand(controller, packet));
+  if (status !== null) {
+    throw new DeviceFailure({ kind: "command-refused", command: packet[1], status });
+  }
+}
+
+/** Replace one whole key layer. An empty `remaps` restores its factory defaults. */
+export async function sendKeyLayer(
+  controller: DeviceTransport,
+  layer: KeyLayer,
+  remaps: KeyRemaps,
+): Promise<void> {
+  const { body, finish } = buildKeyLayerPackets(layer, remaps);
+  const sendFinish = async () => {
+    await sendKeyPacket(controller, finish);
+    await sleep(POST_SAVE_DELAY_MS);
+  };
+  try {
+    for (const packet of body) await sendKeyPacket(controller, packet);
+  } catch (error) {
+    // FINISH without SAVE ends the transaction. It is tried once.
+    try {
+      await sendFinish();
+    } catch {
+      // Dropped on purpose: the first error says what went wrong.
+    }
+    throw error;
+  }
+  await sendFinish();
 }
 
 type UploadOptions = {

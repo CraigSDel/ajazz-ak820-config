@@ -8,7 +8,7 @@ import {
   LightingMode,
 } from "../lighting";
 import { buildLightingSleepPackets, LightingSleepTime } from "../lighting-sleep";
-import { PACKET_LENGTH } from "../packet";
+import { PACKET_LENGTH, refusalStatus } from "../packet";
 import { buildTimeSyncPackets } from "../time";
 
 /**
@@ -147,5 +147,23 @@ describe("image control packets", () => {
   test("rejects chunk counts outside uint16", () => {
     expect(() => buildImageCfgPacket(0)).toThrow(/chunk count/i);
     expect(() => buildImageCfgPacket(0x10000)).toThrow(/chunk count/i);
+  });
+});
+
+describe("refusalStatus", () => {
+  const reply = (...bytes: number[]) => new DataView(Uint8Array.from(bytes).buffer);
+
+  test.each([0x00, 0x02, 0xff])("returns status %i of a refused command", (status) => {
+    expect(refusalStatus(0x11, reply(0x04, 0x11, 0, status))).toBe(status);
+  });
+
+  test.each([
+    ["an accepted command", reply(0x04, 0x11, 0, 0x01)],
+    ["no reply", null],
+    ["a short reply", reply(0x04, 0x11, 0)],
+    ["another command's reply", reply(0x04, 0x18, 0, 0xff)],
+    ["data that is not a reply", reply(0x00, 0x11, 0, 0xff)],
+  ])("finds no refusal in %s", (_name, value) => {
+    expect(refusalStatus(0x11, value)).toBeNull();
   });
 });

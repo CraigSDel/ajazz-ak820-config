@@ -1,6 +1,12 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MockDeviceController } from "../device/mock-controller";
-import { setLighting, setLightingSleepTime, syncTime, uploadImage } from "../operations";
+import {
+  sendKeyLayer,
+  setLighting,
+  setLightingSleepTime,
+  syncTime,
+  uploadImage,
+} from "../operations";
 import { RGB565_FRAME_BYTES } from "../protocol/constants";
 import { LightingDirection, LightingMode } from "../protocol/lighting";
 import { LightingSleepTime } from "../protocol/lighting-sleep";
@@ -119,6 +125,159 @@ describe("setLightingSleepTime", () => {
     expect(commands(ctrl)).toEqual([0x18, 0x17, 0x00]);
     expect(ctrl.sent[2].bytes[8]).toBe(LightingSleepTime.FiveMinutes);
     expect(ctrl.featureReads).toBe(2);
+  });
+});
+
+describe("sendKeyLayer", () => {
+  const TABLES = new Array<number>(9).fill(0);
+  const sequence = (layerCommand: number) => [0x18, layerCommand, ...TABLES, 0x02, 0xf0];
+  const REMAPS = {};
+
+  /** The first byte of a table packet is 0 here: no key is remapped. */
+  async function connected(options?: { failSendAt?: number }) {
+    const ctrl = new MockDeviceController(options);
+    await ctrl.connect();
+    return ctrl;
+  }
+
+  async function run(done: Promise<void>): Promise<unknown> {
+    const outcome = done.then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    await vi.runAllTimersAsync();
+    return outcome;
+  }
+
+  /** Answers each command with its status, and other commands as accepted. */
+  function replyWith(ctrl: MockDeviceController, statuses: Record<number, number>) {
+    ctrl.receiveFeatureReport = async () => {
+      const command = ctrl.sent.at(-1)?.bytes[1] ?? 0;
+      return new DataView(Uint8Array.of(0x04, command, 0, statuses[command] ?? 1).buffer);
+    };
+  }
+
+  beforeEach(() => vi.useFakeTimers());
+
+  test.each([
+    ["base", 0x11],
+    ["fn", 0x27],
+  ] as const)("sends the %s layer once and reads after its commands only", async (layer, code) => {
+    const ctrl = await connected();
+
+    await expect(run(sendKeyLayer(ctrl, layer, REMAPS))).resolves.toBeUndefined();
+
+    expect(commands(ctrl)).toEqual(sequence(code));
+    expect(ctrl.featureReads).toBe(4);
+  });
+
+  test("waits around each read, after each table packet and after FINISH", async () => {
+    const ctrl = await connected();
+    const times: number[] = [];
+    const send = ctrl.sendFeatureReport.bind(ctrl);
+    ctrl.sendFeatureReport = (packet) => {
+      times.push(Date.now());
+      return send(packet);
+    };
+    const startedAt = Date.now();
+    let finishedAt = 0;
+
+    await run(
+      sendKeyLayer(ctrl, "base", REMAPS).then(() => {
+        finishedAt = Date.now();
+      }),
+    );
+
+    const gaps = times.slice(1).map((at, index) => at - times[index]);
+    expect(gaps).toEqual([100, 100, ...new Array(9).fill(50), 100]);
+    expect(times[0]).toBe(startedAt);
+    expect(finishedAt - (times.at(-1) ?? 0)).toBe(200);
+  });
+
+  test.each([
+    ["no reply", null],
+    ["a short reply", new DataView(Uint8Array.of(0x04, 0x18, 0).buffer)],
+    ["an unrelated reply", new DataView(Uint8Array.of(0x04, 0x99, 0, 0xff).buffer)],
+  ])("tolerates %s", async (_name, reply) => {
+    const ctrl = await connected();
+    ctrl.receiveFeatureReport = async () => reply;
+
+    await expect(run(sendKeyLayer(ctrl, "base", REMAPS))).resolves.toBeUndefined();
+    expect(commands(ctrl)).toEqual(sequence(0x11));
+  });
+
+  test.each([
+    [0x18, 0xff, [0x18, 0xf0], "0x18 (status 0xff)"],
+    [0x11, 0xff, [0x18, 0x11, 0xf0], "0x11 (status 0xff)"],
+    [0x11, 0x00, [0x18, 0x11, 0xf0], "0x11 (status 0x00)"],
+    [0x02, 0xff, sequence(0x11), "0x02 (status 0xff)"],
+    [0xf0, 0xff, sequence(0x11), "0xf0 (status 0xff)"],
+  ])("stops when command %i is refused with status %i", async (code, status, sent, text) => {
+    const ctrl = await connected();
+    replyWith(ctrl, { [code]: status });
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ message: `The keyboard refused command ${text}.` });
+    expect(commands(ctrl)).toEqual(sent);
+  });
+
+  test("reports the first refusal when FINISH is refused too", async () => {
+    const ctrl = await connected();
+    replyWith(ctrl, { 17: 0xff, 240: 0xff });
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ error: { kind: "command-refused", command: 0x11 } });
+    expect(commands(ctrl)).toEqual([0x18, 0x11, 0xf0]);
+  });
+
+  test.each(
+    Array.from({ length: 12 }, (_, index) => index + 1),
+  )("sends only FINISH after a failure of send %i", async (failSendAt) => {
+    const ctrl = await connected({ failSendAt });
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ error: { kind: "transfer-failed" } });
+    expect(commands(ctrl)).toEqual([...sequence(0x11).slice(0, failSendAt - 1), 0xf0]);
+  });
+
+  test("does not repeat a FINISH that fails", async () => {
+    const ctrl = await connected({ failSendAt: 13 });
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ error: { kind: "transfer-failed", command: 0xf0 } });
+    expect(commands(ctrl)).toEqual(sequence(0x11).slice(0, 12));
+  });
+
+  test("keeps the original error when FINISH cannot be sent either", async () => {
+    const ctrl = await connected();
+    let sends = 0;
+    ctrl.sendFeatureReport = async () => {
+      sends += 1;
+      throw new Error(`send ${sends} failed`);
+    };
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ message: "send 1 failed" });
+    expect(sends).toBe(2);
+  });
+
+  test("sends nothing more after a disconnection halfway", async () => {
+    const ctrl = await connected();
+    const send = ctrl.sendFeatureReport.bind(ctrl);
+    ctrl.sendFeatureReport = async (packet) => {
+      await send(packet);
+      if (ctrl.sent.length === 6) await ctrl.disconnect();
+    };
+
+    const error = await run(sendKeyLayer(ctrl, "base", REMAPS));
+
+    expect(error).toMatchObject({ message: "Keyboard was disconnected." });
+    expect(ctrl.sent).toHaveLength(6);
   });
 });
 

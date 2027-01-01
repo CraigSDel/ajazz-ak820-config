@@ -4,6 +4,7 @@ import { DeviceSessionProvider, useDeviceSession } from "./device/DeviceSession"
 import { isWebHidSupported, WebHIDDeviceController } from "./device/webhid-controller";
 import { ConnectPanel } from "./ui/ConnectPanel";
 import { ImagePanel } from "./ui/ImagePanel";
+import { KeysPanel, useKeyRemapping } from "./ui/KeysPanel";
 import { LightingPanel } from "./ui/LightingPanel";
 import { TimeSyncPanel } from "./ui/TimeSyncPanel";
 import { UnsupportedBrowser } from "./ui/UnsupportedBrowser";
@@ -19,7 +20,7 @@ export default function App() {
   );
 }
 
-type Workspace = "lighting" | "display" | "testing" | "device";
+type Workspace = "lighting" | "keys" | "display" | "testing" | "device";
 
 const BASE_WORKSPACES: {
   id: Workspace;
@@ -30,6 +31,11 @@ const BASE_WORKSPACES: {
     id: "lighting",
     label: "Lighting",
     description: "Effects, colour and sleep",
+  },
+  {
+    id: "keys",
+    label: "Keys",
+    description: "Experimental key remapping",
   },
   {
     id: "display",
@@ -56,6 +62,7 @@ const DEFAULT_SHOW_TESTING = import.meta.env.VITE_SHOW_HARDWARE_TESTING === "tru
 export function Configurator({ showTesting = DEFAULT_SHOW_TESTING }: { showTesting?: boolean }) {
   const [workspace, setWorkspace] = useState<Workspace>("lighting");
   const { connected } = useDeviceSession();
+  const keyRemapping = useKeyRemapping();
   const workspaces = showTesting
     ? BASE_WORKSPACES
     : BASE_WORKSPACES.filter((item) => item.id !== "testing");
@@ -107,6 +114,7 @@ export function Configurator({ showTesting = DEFAULT_SHOW_TESTING }: { showTesti
 
         <div className="workspace-content" key={workspace}>
           {workspace === "lighting" && <LightingPanel />}
+          {workspace === "keys" && <KeysPanel editor={keyRemapping} />}
           {workspace === "display" && <ImagePanel />}
           {workspace === "testing" && showTesting && <TestingWorkspace />}
           {workspace === "device" && (
@@ -164,6 +172,9 @@ function WorkspaceIcon({ workspace }: { workspace: Workspace }) {
     <svg className="workspace-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
       {workspace === "lighting" && (
         <path d="M9 18h6M10 22h4M8.2 14.7A6 6 0 1 1 15.8 14.7C14.7 15.5 14 16.4 14 18h-4c0-1.6-.7-2.5-1.8-3.3Z" />
+      )}
+      {workspace === "keys" && (
+        <path d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM7 10h.01M12 10h.01M17 10h.01M8 14h8" />
       )}
       {workspace === "display" && (
         <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-10ZM9 21h6M12 17v4" />
