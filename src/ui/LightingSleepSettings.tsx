@@ -6,6 +6,13 @@ import { LightingSleepTime, type LightingSleepTime as SleepTime } from "../proto
 import { NarrowScreenDetails } from "./NarrowScreenDetails";
 import { errorMessage } from "./text";
 
+export const SLEEP_TIME_LABELS: Record<SleepTime, string> = {
+  [LightingSleepTime.Never]: "Never",
+  [LightingSleepTime.OneMinute]: "1 minute",
+  [LightingSleepTime.FiveMinutes]: "5 minutes",
+  [LightingSleepTime.ThirtyMinutes]: "30 minutes",
+};
+
 /** The lighting sleep timer. It is sent on its own, separately from the effect. */
 export function LightingSleepSettings({ initial }: { initial: SleepTime | undefined }) {
   const { connected, activeOperation, runOperation } = useDeviceSession();
@@ -42,10 +49,11 @@ export function LightingSleepSettings({ initial }: { initial: SleepTime | undefi
               setSleepStatus(null);
             }}
           >
-            <option value={LightingSleepTime.Never}>Never</option>
-            <option value={LightingSleepTime.OneMinute}>1 minute</option>
-            <option value={LightingSleepTime.FiveMinutes}>5 minutes</option>
-            <option value={LightingSleepTime.ThirtyMinutes}>30 minutes</option>
+            {Object.values(LightingSleepTime).map((value) => (
+              <option key={value} value={value}>
+                {SLEEP_TIME_LABELS[value]}
+              </option>
+            ))}
           </select>
         </label>
         <button type="button" disabled={!connected || busy} onClick={applySleep}>

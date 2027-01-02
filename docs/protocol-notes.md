@@ -672,6 +672,44 @@ ak820-center differs from the sequence above in two ways. Its
 packet. The app uses 0 and reads after commands only. Its `PROTOCOL.md` also
 retries START on an empty or `FF` reply, which the app does not.
 
+## Reading settings back
+
+**Evidence level:** reference evidence only, read on 2027-01-01. Nothing here has
+a hardware result.
+
+| Setting | Read command |
+|---|---|
+| Lighting effect, sleep timeout, display images | None documented for the control interface |
+| Key layers, macros | None: TheJenos gist and ak820-center both say the vendor driver has none |
+| Per-key colours | `04 F5`, disputed (below) |
+
+The `0xAA` protocol has GET commands for lighting, keys and macros (`0x12`–`0x16`),
+which ak820pro-modder documents from AJAZZ's web application. Its usage page is
+given as `0xFF67` in some places and `0xFF68` in others. The owner's keyboard
+(`0x0c45:0x8009`), as listed by macOS, exposes only the vendor pages `0xFF13` and
+`0xFF68`, so the app does not use these commands.
+
+### Experimental colour read
+
+The Testing workspace sends this on request and shows the raw replies:
+
+1. `04 F5` with offset 8 = 9, the number of 64-byte blocks. No START.
+2. Up to 10 feature reads: a possible acknowledgement and 9 blocks. It stops at a
+   missing or short reply. If the keyboard refuses the command, nothing more is sent.
+3. `04 02`, then one read. No FINISH.
+
+The sources disagree, so the app does not decode the replies:
+
+- **Support:** both decompilations list the command. ak820pro-modder says that the
+  firmware has no read-back of the colours.
+- **START:** the gist's example and ak820-center's `app/src/device.cpp` omit it.
+  ak820-center's `PROTOCOL.md` puts it in its general sequence.
+- **Further reads:** the gist reads repeatedly. `device.cpp` sends an all-zero
+  packet before each one. The app follows the gist, which writes less.
+- **Layout:** `PROTOCOL.md` gives four-byte slots `[id, r, g, b]`. `device.cpp`
+  decodes three-byte colours from the second byte.
+- **Meaning:** the gist calls it the current colours, `PROTOCOL.md` the custom bank.
+
 ## Known unknowns (verify against real hardware before shipping)
 
 Each item lists what was searched and why it couldn't be resolved from source
@@ -731,5 +769,5 @@ alone.
    unknown from source. WebHID's `receiveFeatureReport` will resolve the
    promise once the read completes; we can log the bytes for diagnostic
    value, but we should not depend on the response payload. Only
-   [key remapping](#key-remapping) uses it, to detect a refusal from the
-   reply's status.
+   [key remapping](#key-remapping) and the
+   [experimental colour read](#experimental-colour-read) use it.

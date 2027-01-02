@@ -5,6 +5,7 @@ import { isWebHidSupported, WebHIDDeviceController } from "./device/webhid-contr
 import { ConnectPanel } from "./ui/ConnectPanel";
 import { ImagePanel } from "./ui/ImagePanel";
 import { KeysPanel, useKeyRemapping } from "./ui/KeysPanel";
+import { LastSentPanel } from "./ui/LastSentPanel";
 import { LightingPanel } from "./ui/LightingPanel";
 import { TimeSyncPanel } from "./ui/TimeSyncPanel";
 import { UnsupportedBrowser } from "./ui/UnsupportedBrowser";
@@ -121,6 +122,7 @@ export function Configurator({ showTesting = DEFAULT_SHOW_TESTING }: { showTesti
             <div className="device-workspace">
               <ConnectPanel />
               <TimeSyncPanel />
+              <LastSentPanel />
             </div>
           )}
         </div>

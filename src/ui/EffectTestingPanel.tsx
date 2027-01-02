@@ -5,6 +5,7 @@ import { configForEffect, effectForMode } from "../lighting/effects";
 import { rememberSentLighting } from "../lighting/storage";
 import { setLighting } from "../operations";
 import type { LightingConfig, LightingMode } from "../protocol/lighting";
+import { ColorReadPanel } from "./ColorReadPanel";
 import { EffectValidation } from "./EffectValidation";
 import { errorMessage } from "./text";
 
@@ -47,6 +48,7 @@ export function EffectTestingPanel() {
         onSelectAndApply={selectAndApply}
         applyStatus={status}
       />
+      <ColorReadPanel />
     </section>
   );
 }

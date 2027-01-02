@@ -117,8 +117,8 @@ With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
    visible while the controls scroll. At 620 px and below, confirm the effect
    preview stays visible too.
 3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
-   effect controls otherwise. Confirm the Device cards sit side by side only
-   above 1024 px.
+   effect controls otherwise. Confirm the connection and time cards sit side by
+   side only above 1024 px, with the last-sent card below them.
 4. Tab through every control, and open the effect list near the bottom of the
    screen.
 5. On a touch screen at 620 px or below, open Per-key, choose Left and then
@@ -140,7 +140,8 @@ and the effect list appears above the Apply bar.
 With the keyboard connected, apply one effect, a sleep timeout, a per-key
 layout (then Stop), one image and a clock sync.
 
-Pass: each result appears next to its button.
+Pass: each result appears next to its button, and the Device workspace lists
+what was sent, also after a reload.
 
 ## 10. Experimental key remapping
 
@@ -162,6 +163,21 @@ remaps is unknown).
 6. Remap and reset one Fn-layer key, and check that the factory Fn shortcuts
    still work.
 7. Check that lighting, clock and screen still work.
+
+## 11. Experimental colour read
+
+A person does this, never an agent. It ends with the save command, so it is not
+purely a read. Start the app with `VITE_SHOW_HARDWARE_TESTING=true`.
+
+1. On Lighting, apply Static in red. On Testing, choose Read colours, then copy
+   and keep the replies.
+2. Apply Static in blue, read again and compare. Replies that change suggest the
+   current colours. Replies that stay the same suggest a saved table, or nothing
+   useful.
+3. Check that typing, lighting and the display still work. Replug the keyboard
+   and check again.
+
+Record the replies in `protocol-notes.md`, including a refusal or no reply.
 
 ## Known boundary
 

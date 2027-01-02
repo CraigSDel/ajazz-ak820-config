@@ -1,5 +1,6 @@
 import { DeviceFailure } from "./device/errors";
 import type { DeviceTransport } from "./device/types";
+import { buildColorReadPacket, COLOR_READ_BLOCKS } from "./lighting/custom";
 import { RGB565_FRAME_BYTES } from "./protocol/constants";
 import {
   buildImageCfgPacket,
@@ -10,7 +11,14 @@ import {
 import { buildKeyLayerPackets, type KeyLayer, type KeyRemaps } from "./protocol/keymap";
 import { buildLightingPackets, type LightingConfig } from "./protocol/lighting";
 import { buildLightingSleepPackets, type LightingSleepTime } from "./protocol/lighting-sleep";
-import { isCommandPacket, type Packet, refusalStatus } from "./protocol/packet";
+import {
+  Command,
+  commandPacket,
+  isCommandPacket,
+  PACKET_LENGTH,
+  type Packet,
+  refusalStatus,
+} from "./protocol/packet";
 import { buildTimeSyncPackets } from "./protocol/time";
 
 type ProgressCallback = (fraction: number) => void;
@@ -25,6 +33,8 @@ const LIGHTING_RETRY_DELAY_MS = 150;
 // The vendor driver leaves about 75 ms between MODE_DATA and COMMIT.
 const LIGHTING_COMMIT_DELAY_MS = 75;
 const CHUNK_ACK_TIMEOUT_MS = 300;
+/** An acknowledgement may come before the blocks. */
+const MAX_COLOR_READ_REPLIES = 1 + COLOR_READ_BLOCKS;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -66,6 +76,13 @@ async function exchangeCommand(
   const reply = await controller.receiveFeatureReport();
   await sleep(INTER_PACKET_DELAY_MS);
   return reply;
+}
+
+function throwIfRefused(packet: Packet, reply: DataView | null): void {
+  const status = refusalStatus(packet[1], reply);
+  if (status !== null) {
+    throw new DeviceFailure({ kind: "command-refused", command: packet[1], status });
+  }
 }
 
 export async function syncTime(controller: DeviceTransport, date: Date): Promise<void> {
@@ -139,10 +156,7 @@ async function sendKeyPacket(controller: DeviceTransport, packet: Packet): Promi
     await sleep(INTER_PACKET_DELAY_MS);
     return;
   }
-  const status = refusalStatus(packet[1], await exchangeCommand(controller, packet));
-  if (status !== null) {
-    throw new DeviceFailure({ kind: "command-refused", command: packet[1], status });
-  }
+  throwIfRefused(packet, await exchangeCommand(controller, packet));
 }
 
 /** Replace one whole key layer. An empty `remaps` restores its factory defaults. */
@@ -168,6 +182,33 @@ export async function sendKeyLayer(
     throw error;
   }
   await sendFinish();
+}
+
+export type ColorReadResult = { replies: DataView[]; saveReply: DataView | null };
+
+/**
+ * Experimental: ask for the per-key colours. Returns the replies as they came,
+ * because the sources disagree on their layout (docs/protocol-notes.md).
+ */
+export async function readCustomColors(controller: DeviceTransport): Promise<ColorReadResult> {
+  const request = buildColorReadPacket();
+  let reply = await exchangeCommand(controller, request);
+  throwIfRefused(request, reply);
+
+  const replies: DataView[] = [];
+  while (reply && reply.byteLength > 0) {
+    replies.push(reply);
+    // A short reply is kept as evidence, but ends the read.
+    if (reply.byteLength < PACKET_LENGTH || replies.length === MAX_COLOR_READ_REPLIES) break;
+    reply = await controller.receiveFeatureReport();
+    await sleep(INTER_PACKET_DELAY_MS);
+  }
+
+  // Both sources end the read this way. A refusal is returned, not thrown, so
+  // that it does not hide the replies.
+  const saveReply = await exchangeCommand(controller, commandPacket(Command.Save));
+  await sleep(POST_SAVE_DELAY_MS);
+  return { replies, saveReply };
 }
 
 type UploadOptions = {

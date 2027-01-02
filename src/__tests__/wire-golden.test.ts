@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DeviceController } from "../device/types";
 import { applyCustomLighting } from "../lighting/custom";
 import {
+  readCustomColors,
   sendKeyLayer,
   setLighting,
   setLightingSleepTime,
@@ -60,7 +61,7 @@ function recorder(log: string[]): DeviceController {
   };
 }
 
-async function record(run: (ctrl: DeviceController) => Promise<void>): Promise<string[]> {
+async function record(run: (ctrl: DeviceController) => Promise<unknown>): Promise<string[]> {
   const log: string[] = [];
   const done = run(recorder(log));
   await vi.runAllTimersAsync();
@@ -104,6 +105,7 @@ async function scenarios(): Promise<Record<string, string[]>> {
     blue: (i * 3) & 0xff,
   }));
   out["custom rgb"] = await record((c) => applyCustomLighting(c, colors));
+  out["colour read"] = await record((c) => readCustomColors(c));
   out["keys base"] = await record((c) =>
     sendKeyLayer(c, "base", {
       1: { kind: "disabled" },

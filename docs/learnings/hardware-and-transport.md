@@ -47,6 +47,8 @@ Handshake reads are specific to each operation:
 - Unnumbered sleep data: no read.
 - Key remapping START, layer command, SAVE, and FINISH: read, and check the
   reply's status. Table packets: no read.
+- Experimental colour read: read up to 10 replies after `04 F5`, and one after
+  `04 02` ([protocol notes](../protocol-notes.md#experimental-colour-read)).
 - Image chunks: wait for the data-interface ACK input report instead.
 
 WebHID requests unnumbered report `0` for each allowed handshake. The lighting

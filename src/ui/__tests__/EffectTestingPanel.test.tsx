@@ -77,6 +77,16 @@ describe("EffectTestingPanel", () => {
     expect(view.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
   });
 
+  test("ignores a stored result that is not one of the choices", async () => {
+    localStorage.setItem(
+      "ak820-pro-effect-validation-v9",
+      JSON.stringify({ [LightingMode.Static]: { result: "toString", note: "", reattempts: 0 } }),
+    );
+    const { view } = await renderConnected(<EffectTestingPanel />);
+
+    expect(view.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
+  });
+
   test("records a result and selects and applies the next untested effect", async () => {
     localStorage.clear();
     const { controller, view } = await renderConnected(<EffectTestingPanel />);

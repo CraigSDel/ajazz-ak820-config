@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MockDeviceController } from "../device/mock-controller";
 import {
+  readCustomColors,
   sendKeyLayer,
   setLighting,
   setLightingSleepTime,
@@ -411,5 +412,76 @@ describe("uploadImage: animation (AKS075 path)", () => {
     await ctrl.connect();
     const frames = [new Uint8Array(RGB565_FRAME_BYTES)];
     await expect(uploadAnimatedImage(ctrl, frames, [100, 200], () => {})).rejects.toThrow(/delay/i);
+  });
+});
+
+describe("readCustomColors", () => {
+  const ACKNOWLEDGEMENT = [0x04, 0xf5, 0, 0x01];
+  const reply = (bytes: readonly number[], length = 64) => {
+    const packet = new Uint8Array(length);
+    packet.set(bytes);
+    return packet;
+  };
+  const firstBytes = (replies: readonly DataView[]) => replies.map((view) => view.getUint8(0));
+
+  async function read(featureReplies: Uint8Array<ArrayBuffer>[]) {
+    vi.useFakeTimers();
+    const ctrl = new MockDeviceController({ featureReplies });
+    await ctrl.connect();
+    const outcome = readCustomColors(ctrl).catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    return { ctrl, outcome: await outcome };
+  }
+
+  test("asks for nine blocks, then sends the save command, without START or FINISH", async () => {
+    const { ctrl } = await read([]);
+
+    const request = reply([0x04, 0xf5, 0, 0, 0, 0, 0, 0, 9]);
+    expect(ctrl.sent.map(({ bytes }) => [...bytes])).toEqual([
+      [...request],
+      [...reply([0x04, 0x02])],
+    ]);
+  });
+
+  test("returns the acknowledgement, nine blocks and the reply to the save command", async () => {
+    const blocks = Array.from({ length: 9 }, (_, index) => reply([0x10 + index]));
+    const { ctrl, outcome } = await read([
+      reply(ACKNOWLEDGEMENT),
+      ...blocks,
+      reply([0x04, 0x02, 0, 0xff]),
+    ]);
+
+    const { replies, saveReply } = outcome as Awaited<ReturnType<typeof readCustomColors>>;
+    expect(firstBytes(replies)).toEqual([0x04, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+    expect(saveReply?.getUint8(3)).toBe(0xff);
+    expect(ctrl.featureReads).toBe(11);
+  });
+
+  test("keeps a short reply but stops reading after it", async () => {
+    const { ctrl, outcome } = await read([reply([0x10]), reply([0x11], 8), reply([0x12])]);
+
+    const { replies } = outcome as Awaited<ReturnType<typeof readCustomColors>>;
+    expect(firstBytes(replies)).toEqual([0x10, 0x11]);
+    expect(commands(ctrl)).toEqual([0xf5, 0x02]);
+  });
+
+  test("sends nothing more after a refusal", async () => {
+    const { ctrl, outcome } = await read([reply([0x04, 0xf5, 0, 0xff])]);
+
+    expect(outcome).toMatchObject({ error: { kind: "command-refused", command: 0xf5 } });
+    expect(commands(ctrl)).toEqual([0xf5]);
+  });
+
+  test("fails and sends nothing more when the keyboard is unplugged during the read", async () => {
+    vi.useFakeTimers();
+    const ctrl = new MockDeviceController({ featureReplies: [reply([0x10]), reply([0x11])] });
+    await ctrl.connect();
+    const outcome = readCustomColors(ctrl).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(60);
+    await ctrl.disconnect();
+    await vi.runAllTimersAsync();
+
+    expect(await outcome).toMatchObject({ error: { kind: "device-disconnected" } });
+    expect(commands(ctrl)).toEqual([0xf5]);
   });
 });

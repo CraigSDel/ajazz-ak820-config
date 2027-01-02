@@ -22,6 +22,7 @@ export const Command = {
   Time: 0x28,
   Image: 0x72,
   Finish: 0xf0,
+  ReadColors: 0xf5,
 } as const;
 
 /** Offset of the enable flag (or count) byte in a command packet. */

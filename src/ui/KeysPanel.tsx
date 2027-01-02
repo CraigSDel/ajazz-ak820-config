@@ -15,8 +15,8 @@ import { KeyActionEditor } from "./KeyActionEditor";
 import { LightingKeyboard } from "./LightingKeyboard";
 import { classNames, errorMessage } from "./text";
 
-const LAYERS: readonly KeyLayer[] = ["base", "fn"];
-const LAYER_NAMES: Record<KeyLayer, string> = { base: "Base", fn: "Fn" };
+export const LAYERS: readonly KeyLayer[] = ["base", "fn"];
+export const LAYER_NAMES: Record<KeyLayer, string> = { base: "Base", fn: "Fn" };
 
 const applyQuestion = (layer: KeyLayer) =>
   `Apply the ${LAYER_NAMES[layer]} layer? This replaces every key on the layer. This browser has no record of sending it, so remaps made in other software will be lost and cannot be recovered.`;

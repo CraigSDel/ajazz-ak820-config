@@ -10,21 +10,22 @@ on:
 permissions: {}
 
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: pages-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+      group: pages-checks-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     permissions:
       contents: read
-      pages: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           cache: npm
@@ -35,6 +36,13 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+      - name: Verify registry signatures
+        run: npm audit signatures
+
+      # The lockfile does not cover the binary that this downloads.
+      - name: Install canvas for the tests
+        run: npm rebuild canvas --ignore-scripts=false
+
       - name: Run tests with coverage
         run: npm run test:coverage
 
@@ -44,7 +52,7 @@ jobs:
 
       - name: Upload coverage report
         if: always() && hashFiles('coverage/index.html') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-report
           path: coverage/
@@ -57,10 +65,36 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+  # Builds the published site apart from the tests, so that canvas and the test
+  # code never run where they could change it.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: pages-build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Configure GitHub Pages
         id: pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: Build site
         run: npm run build
@@ -70,7 +104,7 @@ jobs:
 
       - name: Upload site artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
           path: dist
 
@@ -81,7 +115,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build
+    needs: [checks, build]
     permissions:
       pages: write
       id-token: write
@@ -91,4 +125,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

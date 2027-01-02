@@ -67,9 +67,10 @@ service, or AJAZZ desktop driver involved.
   direction.
 - Preview lighting effects on an approximate keyboard layout.
 - Set the lighting sleep timeout.
-- Remember the last lighting and sleep settings sent from this browser. The
-  keyboard cannot report its current settings, so the app labels them
-  **Last sent** rather than claiming they are what the keyboard is using.
+- See what this browser last sent, on the Device workspace: lighting, sleep, key
+  layers, the display image and per-key colours. The keyboard cannot report its
+  current settings, so the app labels them **Last sent** rather than claiming
+  they are what the keyboard is using.
 - Paint live per-key RGB colours with fill and clear tools (experimental).
 - Remap keys on the base and Fn layers to another key, a media or mouse action,
   or nothing, and reset a layer to factory defaults (experimental, ANSI layout).
@@ -118,6 +119,10 @@ background tabs). It stops if the keyboard disconnects and does not restart on
 reconnect. Refreshes are scheduled start-to-start so USB transfer time does
 not create a visible gap. The app cannot read or restore a previous custom
 layout.
+
+The hidden Testing workspace has an experimental button that asks the keyboard
+for its per-key colours and shows the raw replies. No keyboard has been confirmed
+to answer it.
 
 ## Troubleshooting
 
@@ -174,6 +179,14 @@ npm run dev
 
 Open <http://localhost:5173/ajazz-ak820-config/>. The app has no backend and the
 AJAZZ desktop driver is not required.
+
+`.npmrc` stops packages from running scripts when they are installed. The tests
+need one exception, `canvas`, which downloads a prebuilt binary. Run this after
+each `npm ci`, before you run the tests:
+
+```bash
+npm rebuild canvas --ignore-scripts=false
+```
 
 ### Commands
 

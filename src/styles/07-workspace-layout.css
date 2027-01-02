@@ -499,6 +499,10 @@ summary:focus-visible {
   margin: 0;
 }
 
+.testing-workspace .effect-validation + .effect-validation {
+  margin-top: var(--layout-gap);
+}
+
 .display-panel {
   width: 100%;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
@@ -535,6 +539,61 @@ summary:focus-visible {
 
 .device-workspace .device-card + .device-card {
   border-left: 1px solid var(--stage-line);
+}
+
+.device-workspace .device-card + .last-sent-card {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--stage-line);
+  border-left: 0;
+}
+
+.last-sent-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.last-sent-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.last-sent-list dt {
+  font-weight: 600;
+}
+
+.last-sent-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.last-sent-list canvas {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.4rem;
+  border-radius: var(--radius-control);
+}
+
+.sent-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.3rem 0.75rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sent-color-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.35rem;
+  border: 1px solid var(--stage-line);
+  border-radius: 50%;
+  vertical-align: -0.1rem;
 }
 
 .risk-notice {

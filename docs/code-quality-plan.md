@@ -10,9 +10,9 @@ TypeScript, Biome, Vitest, npm, and GitHub Actions stack. Add mocked-WebHID Play
 critical browser workflows without presenting browser emulation as physical firmware validation.
 
 The repository currently has a healthy baseline: Biome linting, TypeScript builds, Vitest tests and
-coverage thresholds, `npm audit` in CI, Dependabot, restrictive GitHub Actions permissions, and a
-documented manual hardware test process. This work should extend that baseline rather than add
-overlapping tools.
+coverage thresholds, `npm audit` and registry signature checks in CI, blocked install scripts,
+Dependabot, pinned GitHub Actions with restrictive permissions, and a documented manual hardware
+test process. This work should extend that baseline rather than add overlapping tools.
 
 ## Planned changes
 
@@ -42,7 +42,8 @@ overlapping tools.
   - `typecheck` for the TypeScript project build without output.
   - `test:e2e` for Playwright.
   - `check` as the local aggregate quality gate.
-- Continue using locked npm installs, `npm audit --audit-level=high`, and Dependabot. Do not add
+- Continue using locked npm installs without install scripts, `npm audit --audit-level=high`,
+  `npm audit signatures`, GitHub Actions pinned to a commit, and Dependabot. Do not add
   ESLint, Prettier, SonarQube, or Snyk alongside the existing equivalent controls.
 - Update GitHub Actions to run dependency audit, format/lint checks, strict type-checking, coverage
   tests, the production build, and Playwright E2E before deployment. Preserve minimal job
