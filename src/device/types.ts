@@ -20,7 +20,8 @@ export interface DeviceController {
    * after specific SET packets in the AJAZZ protocol — the firmware appears
    * to require this read to acknowledge the previous SET and unblock the
    * next one. Implementations may treat failures as non-fatal and return
-   * null; the caller should not depend on the returned value's contents.
+   * null, which the caller must tolerate. Key remapping reads the status that
+   * tells whether a command was refused, and the colour read returns the contents.
    */
   receiveFeatureReport(): Promise<DataView | null>;
   /**

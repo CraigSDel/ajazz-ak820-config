@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useDeviceSession } from "../device/DeviceSession";
 import { DeviceFailure } from "../device/errors";
 import { hexToRgb } from "../lighting/color";
 import { applyCustomLighting } from "../lighting/custom";
+import { rememberSentCustomColors } from "../lighting/custom-storage";
 import { CUSTOM_LED_COUNT } from "../protocol/constants";
 import type { RGBColor } from "../protocol/lighting";
 import { NarrowScreenDetails } from "./NarrowScreenDetails";
@@ -12,6 +13,7 @@ const BLACK: RGBColor = { red: 0, green: 0, blue: 0 };
 // The firmware falls back to its saved preset shortly after the last custom
 // table. Keep some margin below the ~130 ms cadence seen in the OEM driver.
 const CUSTOM_REFRESH_INTERVAL_MS = 100;
+const LIVE_STATUS = "Live custom RGB active. Keep the Per-key panel open.";
 const emptyColors = () => Array.from({ length: CUSTOM_LED_COUNT }, () => ({ ...BLACK }));
 
 export function useCustomLightingEditor(active = true) {
@@ -25,11 +27,25 @@ export function useCustomLightingEditor(active = true) {
   streamingRef.current = streaming;
   const lastTransferStartedAt = useRef<number | null>(null);
   colorsRef.current = colors;
+  const lastRecord = useRef<{ colors: readonly RGBColor[]; saved: boolean } | null>(null);
   const available = connected;
   const busy = activeOperation !== null;
   // Stopping only cancels the local refresh loop, so it remains safe while
   // the current custom RGB transfer holds the shared device-operation lock.
   const actionDisabled = !streaming && (!available || busy);
+
+  /**
+   * Records colours that reached the keyboard, and returns the status to show.
+   * Live mode resends the same colours many times, so only a change is saved.
+   */
+  const recordSent = useCallback((sent: readonly RGBColor[]): string => {
+    if (lastRecord.current?.colors !== sent) {
+      lastRecord.current = { colors: sent, saved: rememberSentCustomColors(sent) };
+    }
+    return lastRecord.current.saved
+      ? LIVE_STATUS
+      : `${LIVE_STATUS} This browser could not save a record of the colours.`;
+  }, []);
 
   useEffect(() => {
     if (!active) setStreaming(false);
@@ -57,14 +73,17 @@ export function useCustomLightingEditor(active = true) {
     const pump = async () => {
       const startedAt = performance.now();
       lastTransferStartedAt.current = startedAt;
+      const sent = colorsRef.current;
       try {
         await runOperation(
           "custom RGB",
-          (operationController) => applyCustomLighting(operationController, colorsRef.current),
+          (operationController) => applyCustomLighting(operationController, sent),
           // Streaming holds the device lock without re-rendering the whole
           // app ten times a second; the Stop button reflects `streaming`.
           { background: true },
         );
+        const sentStatus = recordSent(sent);
+        if (!cancelled) setStatus(sentStatus);
       } catch (error) {
         if (!cancelled) {
           setStreaming(false);
@@ -84,7 +103,7 @@ export function useCustomLightingEditor(active = true) {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [active, available, runOperation, streaming]);
+  }, [active, available, recordSent, runOperation, streaming]);
 
   const paint = (keyIds: readonly number[], color = hexToRgb(paintColor)) => {
     setColors((current) => {
@@ -102,7 +121,7 @@ export function useCustomLightingEditor(active = true) {
         applyCustomLighting(operationController, colors),
       );
       setStreaming(true);
-      setStatus("Live custom RGB active. Keep the Per-key panel open.");
+      setStatus(recordSent(colors));
     } catch (error) {
       setStatus(errorMessage(error, "Custom RGB operation failed."));
     }

@@ -41,6 +41,8 @@ without regression. Off was reapplied once but left ungraded, so the sweep is
 
 Before release:
 
+- Pass section 10 of the [manual test plan](../manual-test.md) before key
+  remapping reaches `main`.
 - Pass the four preset canaries three times.
 - Run all 20 effects on the five-report transaction, which has no hardware
   result yet.

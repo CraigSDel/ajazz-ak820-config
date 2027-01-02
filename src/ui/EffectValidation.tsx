@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { effectForMode, LIGHTING_EFFECTS } from "../lighting/effects";
 import type { LightingMode } from "../protocol/lighting";
+import { copyReport } from "./clipboard";
 import { classNames } from "./text";
 
 type Result = "untested" | "works" | "wrong-effect" | "no-light" | "connection-error";
@@ -31,7 +32,11 @@ function initialObservations(): Observations {
       const candidate = (stored as Record<string, unknown>)[protocolId];
       if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
       const { result, note, reattempts } = candidate as Record<string, unknown>;
-      if (typeof result !== "string" || !(result in RESULT_LABELS) || typeof note !== "string") {
+      if (
+        typeof result !== "string" ||
+        !Object.hasOwn(RESULT_LABELS, result) ||
+        typeof note !== "string"
+      ) {
         continue;
       }
       empty[protocolId] = {
@@ -114,15 +119,6 @@ export function EffectValidation({
     await onSelectAndApply(mode);
   };
 
-  const copyReport = async () => {
-    try {
-      await navigator.clipboard.writeText(report);
-      setCopyStatus("Report copied to clipboard.");
-    } catch {
-      setCopyStatus("Clipboard unavailable. Select and copy the report below.");
-    }
-  };
-
   return (
     <section className="effect-validation settings-card" aria-labelledby="test-runner-title">
       <div className="validation-heading">
@@ -197,7 +193,11 @@ export function EffectValidation({
       <details className="validation-report" open={remaining === 0}>
         <summary>Report · saved in this browser</summary>
         <div className="validation-report-actions">
-          <button type="button" onClick={copyReport} aria-label="Copy report to clipboard">
+          <button
+            type="button"
+            onClick={async () => setCopyStatus(await copyReport(report))}
+            aria-label="Copy report to clipboard"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 5.5h8.5A1.5 1.5 0 0 1 19 7v11.5a1.5 1.5 0 0 1-1.5 1.5H9a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 9 5.5Z" />
               <path d="M15.5 5.5V4A1.5 1.5 0 0 0 14 2.5H5.5A1.5 1.5 0 0 0 4 4v11.5A1.5 1.5 0 0 0 5.5 17h2" />

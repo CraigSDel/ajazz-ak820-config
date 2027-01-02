@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { useDeviceSession } from "../device/DeviceSession";
 import { type PreparedImages, prepareImages } from "../image/prepare";
 import { IMAGE_PRESETS, type ImagePreset } from "../image/presets";
-import { rgb565ToRgba } from "../image/rgb565";
+import { rememberSentImage } from "../image/storage";
 import { uploadImage } from "../operations";
 import { MAX_TFT_FRAMES, SCREEN_HEIGHT, SCREEN_WIDTH } from "../protocol/constants";
+import { drawFrame } from "./screen-canvas";
 import { classNames, errorMessage, plural } from "./text";
 
 /** Browsers can't usefully show frames faster than this, whatever the file asks for. */
@@ -32,7 +33,7 @@ export function ImagePanel() {
     let frameIndex = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const showNext = () => {
-      drawPreview(canvasRef.current, prepared.frames[frameIndex]);
+      drawFrame(canvasRef.current, prepared.frames[frameIndex]);
       if (prepared.frames.length > 1) {
         const delay = Math.max(MIN_PREVIEW_FRAME_MS, prepared.delaysMs[frameIndex]);
         frameIndex = (frameIndex + 1) % prepared.frames.length;
@@ -85,7 +86,12 @@ export function ImagePanel() {
           { onProgress: setProgress, signal: abort.signal },
         ),
       );
-      setStatus("Uploaded");
+      const saved = rememberSentImage({
+        fileNames: prepared.files.map(({ name }) => name),
+        frameCount: prepared.frames.length,
+        firstFrame: prepared.frames[0],
+      });
+      setStatus(saved ? "Uploaded" : "Uploaded. This browser could not save a record of it.");
     } catch (error) {
       if (abort.signal.aborted) {
         setStatus(
@@ -284,12 +290,4 @@ function describeTiming({ extendedFrames, shortenedFrames }: PreparedImages): st
 
 function clearPreview(canvas: HTMLCanvasElement | null) {
   canvas?.getContext("2d")?.clearRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-}
-
-function drawPreview(canvas: HTMLCanvasElement | null, rgb565: Uint8Array) {
-  const context = canvas?.getContext("2d");
-  if (!context) return;
-  const image = context.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
-  rgb565ToRgba(rgb565, image.data);
-  context.putImageData(image, 0, 0);
 }

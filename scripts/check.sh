@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs every check that a change needs, and prints only totals and failures.
-# Needs Node 22+ and installed dependencies (`npm ci`).
+# Needs Node 22+ and installed dependencies: `npm ci`, then
+# `npm rebuild canvas --ignore-scripts=false` for the tests.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -12,7 +13,7 @@ TOTALS='^ +Tests .*|^Checked .*|built in .*'
 export NO_COLOR=1
 
 if [[ ! -x node_modules/.bin/biome ]]; then
-  echo "Dependencies are not installed. Run: npm ci" >&2
+  echo "Dependencies are not installed. Run: npm ci && npm rebuild canvas --ignore-scripts=false" >&2
   exit 2
 fi
 

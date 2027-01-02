@@ -12,12 +12,15 @@ export class MockDeviceController implements DeviceController {
   private readonly options: {
     failSendAt?: number;
     dataAckResponds?: boolean;
+    featureReplies?: readonly Uint8Array<ArrayBuffer>[];
   };
 
   constructor(
     options: {
       failSendAt?: number;
       dataAckResponds?: boolean;
+      /** Replies to the first feature reads, in order. Later ones are empty. */
+      featureReplies?: readonly Uint8Array<ArrayBuffer>[];
       /** The browser already has permission for the keyboard. */
       granted?: boolean;
     } = {},
@@ -69,8 +72,9 @@ export class MockDeviceController implements DeviceController {
     if (!this.connected) {
       throw new DeviceFailure({ kind: "device-disconnected" });
     }
+    const reply = this.options.featureReplies?.[this.featureReads];
     this.featureReads += 1;
-    return new DataView(new ArrayBuffer(0));
+    return new DataView(reply?.buffer ?? new ArrayBuffer(0));
   }
 
   async waitForDataInputReport(_timeoutMs: number): Promise<DataView | null> {

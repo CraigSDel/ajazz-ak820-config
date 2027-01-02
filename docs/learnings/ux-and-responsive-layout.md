@@ -4,9 +4,10 @@
 
 ## Information architecture
 
-The app separates four tasks:
+The app separates five tasks:
 
 - Lighting: preset and per-key configuration
+- Keys: experimental remapping of the base and Fn layers
 - Display: TFT image and animation upload
 - Device: connection and time sync
 - Testing: optional physical effect validation
@@ -17,6 +18,13 @@ There is no visible page title; each workspace keeps an `h2` for screen
 readers. The Testing workspace is hidden by
 default and can be shown with `VITE_SHOW_HARDWARE_TESTING=true`. Opening a
 workspace must never write to the keyboard; every write follows a click.
+
+## Keys workspace
+
+It shares the Lighting layout and virtual keyboard. Remapped keys have a dot and
+appear in a text list, and locked keys have a dashed border. Its state is held
+above the workspaces, so drafts and the outcome of a transfer survive a visit to
+another one.
 
 ## Lighting workspace
 
@@ -68,8 +76,8 @@ At 620 px and below:
 
 - The header is one row, and the tabs form a bar at the bottom of the screen.
   Apply sticks just above that bar.
-- The whole keyboard fits the screen. The per-key editor can enlarge its left or
-  right half; the arrow keys switch halves when focus crosses the middle.
+- The whole keyboard fits the screen. The per-key and Keys editors can enlarge
+  its left or right half; the arrow keys switch halves when focus crosses the middle.
 - The effect preview stays below the header while its controls scroll, if the
   screen is at least 600 px high.
 - Lighting sleep and the live-lighting explanation start closed, and

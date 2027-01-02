@@ -15,7 +15,7 @@
     <title>About the AJAZZ AK820 Pro Configurator: features and setup</title>
     <meta
       name="description"
-      content="Change the RGB lighting, screen image and clock of a wired AJAZZ AK820 Pro keyboard from Chrome or Edge on Windows, macOS or Linux. Free, open source, nothing to install."
+      content="Change the RGB lighting, screen image, clock and (experimentally) key assignments of a wired AJAZZ AK820 Pro keyboard from Chrome or Edge. Free and open source."
     />
     <link rel="canonical" href="https://ajazz-ak820.github.io/about/" />
   </head>
@@ -24,8 +24,9 @@
       <h1>About the AJAZZ AK820 Pro Configurator</h1>
       <p>
         A free, open-source web app that changes the lighting, screen image and clock of an AJAZZ
-        AK820 Pro keyboard. It runs in your browser and talks to the keyboard over USB with WebHID,
-        so there is no driver or app to install, on Windows, macOS or Linux.
+        AK820 Pro keyboard, with experimental key remapping. It runs in your browser and talks to the
+        keyboard over USB with WebHID, so there is no driver or app to install, on Windows, macOS or
+        Linux.
       </p>
       <p><a href="../">Open the configurator</a></p>
 
@@ -43,8 +44,13 @@
           <strong>Clock:</strong> set the keyboard’s clock from your computer’s time, automatically
           on connection or when you ask.
         </li>
+        <li>
+          <strong>Experimental key remapping:</strong> change what the keys do on the base and Fn
+          layers. It has not been confirmed on a keyboard. Each send replaces a whole layer, and
+          remaps made in other software cannot be read back or recovered.
+        </li>
       </ul>
-      <p>It cannot remap keys or record macros.</p>
+      <p>It cannot record macros.</p>
 
       <h2>What you need</h2>
       <ul>
@@ -70,7 +76,10 @@
           Select <strong>Device</strong>, then <strong>Connect keyboard</strong>, and choose the
           keyboard in the browser’s prompt.
         </li>
-        <li>Open <strong>Lighting</strong> or <strong>Display</strong> and make your changes.</li>
+        <li>
+          Open <strong>Lighting</strong>, <strong>Keys</strong> or <strong>Display</strong> and make
+          your changes.
+        </li>
       </ol>
 
       <h2>Privacy</h2>

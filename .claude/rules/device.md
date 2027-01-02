@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/{device,image,lighting,protocol}/**"
+  - "src/{device,image,keymap,lighting,protocol}/**"
   - "src/operations.ts"
   - "src/__tests__/**"
 ---
@@ -21,7 +21,7 @@ paths:
 - Follow "Handshake rule" and "Timing" in `docs/learnings/hardware-and-transport.md`. An extra read can leave the keyboard dark.
 - Build packets with `commandPacket` and `dataPacket`, and name commands and offsets.
 - Validate values in the builder, so that an invalid packet cannot be built.
-- Do not add key remapping, macros or the `0xAA` lighting protocol: `docs/features.md` and `docs/research-and-quality.md` say what evidence they need first.
+- Change key remapping only as "Key remapping" in `docs/protocol-notes.md` describes. Do not add macros or the `0xAA` lighting protocol: `docs/features.md` and `docs/research-and-quality.md` say what evidence they need first.
 - Accept only the devices in `AK820_PRO_PRODUCT_IDS`.
 
 ## Failures

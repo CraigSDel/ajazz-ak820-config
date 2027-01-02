@@ -12,7 +12,7 @@ The configurator is a task-focused hardware utility. A user must be able to
 connect a keyboard, inspect a spatial keyboard preview, change one setting, and
 understand whether it was sent successfully. The interface should reflow at
 320 CSS pixels without page-level horizontal scrolling. The keyboard is
-shown whole at narrow widths, as an overview. Per-key editing can enlarge one
+shown whole at narrow widths, as an overview. The per-key and Keys editors can enlarge one
 half of it, so that keys are large enough to tap without sideways scrolling.
 
 ### Evidence ledger
@@ -20,7 +20,7 @@ half of it, so that keys are large enough to tap without sideways scrolling.
 | Source | Observation | Decision in this project |
 | --- | --- | --- |
 | [WCAG 2.2: Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | Content should remain usable at 320 CSS pixels; intrinsically two-dimensional interfaces may scroll within their own region. | Reflow every panel and scale the keyboard to fit, with no horizontal scrolling. |
-| [WCAG 2.2: Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Pointer targets should be at least 24 by 24 CSS pixels or have sufficient separation. | Mobile navigation and colour swatches exceed that minimum; the per-key editor enlarges half the keyboard so that its keys exceed it too. |
+| [WCAG 2.2: Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | Pointer targets should be at least 24 by 24 CSS pixels or have sufficient separation. | Mobile navigation and colour swatches exceed that minimum; the per-key and Keys editors enlarge half the keyboard so that their keys exceed it too. |
 | [MDN: CSS container queries](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries) | Components can respond to available container width instead of assuming a particular device. | Prefer intrinsic grids and content-pressure breakpoints. Container queries remain a future cleanup opportunity because the current stylesheet has route-level layout rules. |
 | [Keebs For All: VIA setup](https://keebsforall.com/blog/via-firmware-setup-beginner-guide/), [Akko: VIA guide](https://akkogear.eu/blogs/news/how-to-use-via-beginners-guide) | Keyboard picture on top, controls below, lighting in its own section. | Keep the keyboard as the anchor and Lighting separate. |
 | [Android canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) | A supporting pane sits beside the content when wide and below it when narrow. | Keep preview and inspector side by side on desktop, stacked below. |
@@ -42,7 +42,7 @@ checked by hands-on use.
 - Apply buttons and their results stick to the bottom of the screen while their
   controls are in view, except in browsers that cannot connect. Neither they nor the header may cover a focused control.
 - The keyboard preview always fits its container. Below 621 CSS pixels the
-  per-key editor has buttons that show all of it, or enlarge one half.
+  per-key and Keys editors have buttons that show all of it, or enlarge one half.
 - At 621–1024 CSS pixels, workspaces are single-column and controls retain their
   full labels.
 - Above 1024 CSS pixels, the lighting preview and inspector share a row, and
@@ -96,7 +96,7 @@ tested fallback for each supported firmware family.
 
 ## Acceptance checklist
 
-- Render Lighting, Display, Testing, and Device at widths 320, 360, 768, 1024,
+- Render Lighting, Keys, Display, Testing, and Device at widths 320, 360, 768, 1024,
   and 1440 CSS pixels.
 - Confirm `document.documentElement.scrollWidth === window.innerWidth`; the
   keyboard preview is the only intended horizontal scroller.

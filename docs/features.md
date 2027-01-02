@@ -14,23 +14,38 @@ Chromium browser. It remains local-only and communicates through WebHID.
   mode-aware direction controls.
 - AK820 Pro-specific five-report preset transaction, sent twice, with raw OEM mode IDs and byte-level tests.
 - Lighting sleep timeout.
+- Experimental key remapping of the base and Fn layers on the ANSI layout:
+  disabled, keyboard key with modifiers, media and mouse actions. Each send
+  replaces a whole layer, and key layers cannot be read back.
+- A summary on the Device workspace of what this browser last sent: lighting,
+  sleep, key layers, the display image and per-key colours. It is not read from
+  the keyboard.
 - Approximate interactive keyboard preview.
 - Experimental write-only live per-key RGB editor with paint, fill, clear,
   start, and stop.
 - Dedicated hardware Testing workspace with persistent results and report
   export, including logged per-effect RGB reapplications. Hidden by default;
   set `VITE_SHOW_HARDWARE_TESTING=true` to show it. It writes only on request.
+- Experimental read of the per-key colours in the Testing workspace. It shows raw
+  replies only.
 - Responsive and keyboard-accessible UI.
 - View-only use in browsers without WebHID, such as on phones, with a notice that
   connecting needs Chrome or Edge on a computer.
 
 ## Hardware validation still required
 
+- Key remapping has no hardware result. It is built from published
+  decompilations of the vendor driver, not from a USB capture. Release gate: it
+  must not reach `main` until the keyboard's owner passes
+  [section 10 of the manual test](manual-test.md#10-experimental-key-remapping).
+  This gate replaces the earlier requirement for a one-key capture.
 - Run all 20 effects and all four directions. The five-report transaction has no
   hardware result yet; the 2026-07-27 sweep was of the earlier one.
 - Confirm persistence, sleep timing, and wake behavior.
 - Verify static and animated TFT persistence on the target keyboard.
 - Verify the captured per-key RGB mapping on the ANSI layout.
+- Find out whether the keyboard answers the colour read, and with what:
+  [section 11 of the manual test](manual-test.md#11-experimental-colour-read).
 - Confirm custom RGB persistence and safe write frequency.
 
 An independent firmware-1.07 investigation has documented a second, official-
@@ -45,11 +60,9 @@ findings in [`learnings/`](learnings/README.md), not in this status page.
 
 ## Deferred
 
-### Key remapping
+### ISO key remapping
 
-Do not implement until a reversible, one-key AK820 Pro capture proves the key
-index, HID usage, layer, save command, and restoration sequence. ANSI and ISO
-layouts require separate mapping evidence.
+Only the ANSI key IDs are known. The ISO layout needs its own mapping evidence.
 
 ### Macros
 

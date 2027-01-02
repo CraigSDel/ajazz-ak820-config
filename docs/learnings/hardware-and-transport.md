@@ -45,6 +45,10 @@ Handshake reads are specific to each operation:
 - Lighting MODE_DATA: do not read.
 - Sleep START and SLEEP_PREAMBLE: read allowed.
 - Unnumbered sleep data: no read.
+- Key remapping START, layer command, SAVE, and FINISH: read, and check the
+  reply's status. Table packets: no read.
+- Experimental colour read: read up to 10 replies after `04 F5`, and one after
+  `04 02` ([protocol notes](../protocol-notes.md#experimental-colour-read)).
 - Image chunks: wait for the data-interface ACK input report instead.
 
 WebHID requests unnumbered report `0` for each allowed handshake. The lighting
@@ -60,6 +64,8 @@ The current implementation uses:
 - 50 ms between control feature reports.
 - Lighting: 50 ms before and after each command's read, and 75 ms between
   MODE_DATA and COMMIT.
+- Key remapping: 50 ms before and after each command's read, 50 ms after each
+  table packet, and 100 ms after FINISH. The vendor driver uses 35 ms.
 - 300 ms ACK timeout for each image chunk.
 - 100 ms after image SAVE before reporting success.
 

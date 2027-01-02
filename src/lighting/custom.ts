@@ -28,6 +28,12 @@ export function buildCustomLightingPackets(colors: readonly RGBColor[]): Packet[
   ];
 }
 
+/** The RGB colour table is read as 9 blocks of 64 bytes, for 144 four-byte slots. */
+export const COLOR_READ_BLOCKS = 9;
+
+export const buildColorReadPacket = (): Packet =>
+  commandPacket(Command.ReadColors, { flag: COLOR_READ_BLOCKS });
+
 export async function applyCustomLighting(
   controller: DeviceTransport,
   colors: readonly RGBColor[],

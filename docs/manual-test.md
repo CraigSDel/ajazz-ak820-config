@@ -117,8 +117,8 @@ With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
    visible while the controls scroll. At 620 px and below, confirm the effect
    preview stays visible too.
 3. Confirm lighting sleep sits under the keyboard above 1024 px, and after the
-   effect controls otherwise. Confirm the Device cards sit side by side only
-   above 1024 px.
+   effect controls otherwise. Confirm the connection and time cards sit side by
+   side only above 1024 px, with the last-sent card below them.
 4. Tab through every control, and open the effect list near the bottom of the
    screen.
 5. On a touch screen at 620 px or below, open Per-key, choose Left and then
@@ -129,13 +129,55 @@ With the keyboard unplugged, open every workspace at 320, 390, 768, 1024 and
    connect the keyboard and unplug it while the transfer runs, or use a browser
    stub; skip this step if you cannot.
 
+7. At 320 px, open Keys. On both the Base and Fn layers, select a key, choose
+   Keyboard key so that the modifier grid is open, and confirm nothing scrolls
+   sideways. Do this again with the Testing tab shown, which makes five tabs
+   (`VITE_SHOW_HARDWARE_TESTING=true`).
+
 Pass: the page never scrolls sideways, nothing sticky covers a focused control,
 and the effect list appears above the Apply bar.
 
 With the keyboard connected, apply one effect, a sleep timeout, a per-key
 layout (then Stop), one image and a clock sync.
 
-Pass: each result appears next to its button.
+Pass: each result appears next to its button, and the Device workspace lists
+what was sent, also after a reload.
+
+## 10. Experimental key remapping
+
+This is the release gate: key remapping must not reach `main` until it passes. A
+person does it, never an agent. Keep a mouse and a second keyboard ready. Each
+Apply or Reset replaces a whole layer, and remaps made in other software are
+lost. Note the status of any refusal the app reports. If a reset fails, try
+holding Fn+Space for 3–5 seconds (the factory reset in the manual; its effect on
+remaps is unknown).
+
+1. Base layer: remap Caps Lock to Left Ctrl, apply, and check that neighbouring
+   keys are unchanged.
+2. Replug the keyboard and record whether the remap persists.
+3. Reset the layer and check that Caps Lock works normally. Stop here if it does
+   not.
+4. Try one disabled key, key with modifier, media key, mouse button and wheel
+   action.
+5. Try Esc, Del, Home, PgDn, Right Ctrl and the arrows.
+6. Remap and reset one Fn-layer key, and check that the factory Fn shortcuts
+   still work.
+7. Check that lighting, clock and screen still work.
+
+## 11. Experimental colour read
+
+A person does this, never an agent. It ends with the save command, so it is not
+purely a read. Start the app with `VITE_SHOW_HARDWARE_TESTING=true`.
+
+1. On Lighting, apply Static in red. On Testing, choose Read colours, then copy
+   and keep the replies.
+2. Apply Static in blue, read again and compare. Replies that change suggest the
+   current colours. Replies that stay the same suggest a saved table, or nothing
+   useful.
+3. Check that typing, lighting and the display still work. Replug the keyboard
+   and check again.
+
+Record the replies in `protocol-notes.md`, including a refusal or no reply.
 
 ## Known boundary
 
@@ -143,3 +185,5 @@ Preset lighting uses the AK820 Pro feature-report transaction. Per-key RGB is a
 separate experimental protocol. TFT framing still combines AK820 Pro-specific
 and closely related AKS075 evidence; alternatives are preserved in
 [`protocol-notes.md`](protocol-notes.md) if physical display tests fail.
+Key remapping rests on decompilations of the vendor driver, not on a capture or
+a hardware result, until section 10 passes.

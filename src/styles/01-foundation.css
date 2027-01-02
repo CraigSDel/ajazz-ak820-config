@@ -1014,6 +1014,37 @@ select {
   font-size: 0.55rem;
 }
 
+.keyboard-preview.is-remapping .keyboard-key {
+  position: relative;
+}
+
+/* The dot and the dashed border show state by shape, not only by colour. */
+.keyboard-preview.is-remapping .keyboard-key.is-remapped::after {
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background: #0050c8;
+  content: "";
+}
+
+.keyboard-preview.is-remapping .keyboard-key.is-locked {
+  border: 2px dashed #222;
+  opacity: 0.6;
+}
+
+.keyboard-preview.is-remapping .keyboard-key[aria-pressed="true"] {
+  outline: 3px solid var(--tint);
+  outline-offset: 1px;
+}
+
+.keyboard-preview.is-remapping .keyboard-key:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .keyboard-spacer {
   flex-basis: 0;
   min-width: 0;

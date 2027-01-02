@@ -6,6 +6,7 @@ type DeviceError =
   | { kind: "device-disconnected" }
   | { kind: "operation-in-progress"; operation: string }
   | { kind: "transfer-failed"; command: number; cause: unknown }
+  | { kind: "command-refused"; command: number; status: number }
   | { kind: "ack-timeout"; chunkIndex: number; totalChunks: number }
   | { kind: "cancelled"; operation: string }
   | { kind: "validation"; message: string };
@@ -18,6 +19,8 @@ export class DeviceFailure extends Error {
     this.error = error;
   }
 }
+
+const hexByte = (value: number) => `0x${value.toString(16).padStart(2, "0")}`;
 
 function describe(e: DeviceError): string {
   switch (e.kind) {
@@ -34,7 +37,9 @@ function describe(e: DeviceError): string {
     case "operation-in-progress":
       return `Cannot start while ${e.operation} is in progress.`;
     case "transfer-failed":
-      return `Transfer to the keyboard failed (command 0x${e.command.toString(16).padStart(2, "0")}).`;
+      return `Transfer to the keyboard failed (command ${hexByte(e.command)}).`;
+    case "command-refused":
+      return `The keyboard refused command ${hexByte(e.command)} (status ${hexByte(e.status)}).`;
     case "ack-timeout":
       return `Keyboard did not acknowledge image chunk ${e.chunkIndex + 1} of ${e.totalChunks}. The upload was stopped.`;
     case "cancelled":

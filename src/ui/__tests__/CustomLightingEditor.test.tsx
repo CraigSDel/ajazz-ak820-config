@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/preac
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
+import { loadSentCustomColors } from "../../lighting/custom-storage";
 import { useCustomLightingEditor } from "../CustomLightingEditor";
 import { LightingKeyboard } from "../LightingKeyboard";
 import { advance } from "./finish-operation";
@@ -19,6 +20,7 @@ function CustomLightingEditor() {
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -159,6 +161,46 @@ describe("CustomLightingEditor", () => {
     fireEvent.click(getByRole("button", { name: "Stop live RGB" }));
     await advance(260);
     expect(controller.sent).toHaveLength(20);
+  });
+
+  test("records the colours once, and again when a live edit is sent", async () => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    const save = vi.spyOn(localStorage, "setItem");
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+    await advance(300);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(view.getByRole("button", { name: "Esc" }));
+    await advance(200);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(loadSentCustomColors()?.[1]).toEqual({ red: 255, green: 0, blue: 0 });
+  });
+
+  test("records nothing when the transfer fails", async () => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    vi.spyOn(view.controller, "sendFeatureReport").mockRejectedValue(new Error("unplugged"));
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+
+    expect(view.getByRole("status").textContent).toBe("unplugged");
+    expect(loadSentCustomColors()).toBeUndefined();
+  });
+
+  test("keeps live RGB running when the browser cannot save a record", async () => {
+    vi.useFakeTimers();
+    const view = await renderEditor();
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage is blocked", "SecurityError");
+    });
+    fireEvent.click(view.getByRole("button", { name: "Apply custom RGB" }));
+    await settle();
+
+    expect(view.getByRole("status").textContent).toContain("could not save a record");
+    expect(view.getByRole("button", { name: "Stop live RGB" })).toBeTruthy();
   });
 
   test.each([

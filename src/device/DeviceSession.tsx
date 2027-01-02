@@ -6,9 +6,11 @@ import type { DeviceController, DeviceTransport } from "./types";
 type DeviceOperationName =
   | "time sync"
   | "image upload"
+  | "key remapping"
   | "lighting"
   | "lighting sleep"
-  | "custom RGB";
+  | "custom RGB"
+  | "colour read";
 type ActiveOperation = {
   id: number;
   generation: number;
@@ -48,7 +50,9 @@ const RESPONSE_TIMESTAMP_INTERVAL_MS = 1000;
 
 /** Operations that leave the keyboard half-written if the page closes mid-way. */
 const UNLOAD_GUARDED_OPERATIONS: ReadonlySet<DeviceOperationName> = new Set([
+  "colour read",
   "image upload",
+  "key remapping",
   "lighting",
   "lighting sleep",
   "time sync",

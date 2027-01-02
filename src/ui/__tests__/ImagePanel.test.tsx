@@ -12,6 +12,7 @@ afterEach(() => {
 import { DeviceSessionProvider } from "../../device/DeviceSession";
 import { MockDeviceController } from "../../device/mock-controller";
 import { IMAGE_PRESETS } from "../../image/presets";
+import { loadSentImage } from "../../image/storage";
 import { ImagePanel } from "../ImagePanel";
 import { finishOperation } from "./finish-operation";
 
@@ -235,9 +236,27 @@ describe("ImagePanel", () => {
 
     expect(view.getByRole("status").textContent).toMatch(/^Upload cancelled/);
     expect(ctrl.sent.filter(({ kind }) => kind === "output")).toHaveLength(1);
+    expect(loadSentImage()).toBeUndefined();
     // Only the first two commands: the save command never follows.
     expect(ctrl.sent.filter(({ kind }) => kind === "feature")).toHaveLength(2);
     expect(view.getByRole("button", { name: "Upload image to keyboard" })).toBeTruthy();
+  });
+
+  test("says when the browser cannot save a record of an upload", async () => {
+    const ctrl = new MockDeviceController();
+    await ctrl.connect();
+    const view = renderPanel(ctrl);
+    dropFile(view, pngFile("sunset.png"));
+    await waitForStatus(view, "1 image ready");
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage is full", "QuotaExceededError");
+    });
+
+    await upload(view);
+
+    expect(view.getByRole("status").textContent).toBe(
+      "Uploaded. This browser could not save a record of it.",
+    );
   });
 
   test("uploads an animation with its frame timing", async () => {
@@ -253,6 +272,8 @@ describe("ImagePanel", () => {
     await waitFor(() => expect(view.getByRole("status").textContent).toContain("24 frames"));
     await upload(view);
     expect(view.getByRole("status").textContent).toBe("Uploaded");
+
+    expect(loadSentImage()).toMatchObject({ fileNames: ["spin.gif"], frameCount: 24 });
 
     // 256-byte header + 24 × 32768 px bytes → 193 chunks of 4096.
     expect(ctrl.sent.filter(({ kind }) => kind === "output")).toHaveLength(193);
